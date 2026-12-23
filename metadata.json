@@ -1,0 +1,6 @@
+{
+  "name": "KB by Sufiya",
+  "description": "KB by Sufiya — luxury Indian ethnic couture storefront featuring bridal lehengas, salwar suits, palazzo sets, Anarkali gowns, S–XXXL sizing with measurement chart, custom/above-XXXL requests, and a looping hero video backdrop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
