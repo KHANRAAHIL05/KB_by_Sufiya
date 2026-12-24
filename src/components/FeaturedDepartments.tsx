@@ -52,12 +52,12 @@ export function FeaturedDepartments({
             className="group text-left flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5A2B]"
           >
             <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#EFE7DC]">
-              <img
+              {dept.heroImage ? <img
                 src={dept.heroImage}
                 alt={`${dept.name} — ${dept.tagline}`}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
-              />
+              /> : <span className="absolute inset-0 grid place-items-center font-display text-2xl text-[#896748]">KB by Sufiya</span>}
             </div>
             <div className="pt-3.5 flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -72,7 +72,7 @@ export function FeaturedDepartments({
               <ArrowUpRight
                 className="w-4 h-4 mt-1 shrink-0 text-[#8B5A2B] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 strokeWidth={1.6}
-              />
+              /> : <span className="absolute inset-0 grid place-items-center font-display text-2xl text-[#896748]">KB by Sufiya</span>}
             </div>
             <p className="mt-1 text-[11px] text-[#847366] tabular-nums">
               {dept.count} piece{dept.count === 1 ? '' : 's'} · S–XXXL &amp; Custom

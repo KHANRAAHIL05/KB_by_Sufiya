@@ -309,8 +309,10 @@ export function ProductDetailModal({
                       const isRowActive = selectedSize === row.size;
                       return (
                         <tr
+                          style={{opacity:product.sizes.includes(row.size)?1:0.4}}
                           key={row.size}
-                          onClick={() => setSelectedSize(row.size)}
+                          aria-disabled={!product.sizes.includes(row.size)}
+                          onClick={() => product.sizes.includes(row.size) && setSelectedSize(row.size)}
                           className={`border-b last:border-b-0 border-[#2E221B]/8 cursor-pointer transition-colors ${
                             isRowActive ? 'bg-[#F2ECE3] font-medium text-[#2E221B]' : 'text-[#6A5A4E] hover:bg-[#FAF7F2]'
                           }`}

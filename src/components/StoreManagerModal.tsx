@@ -18,6 +18,7 @@ import {
 } from '../lib/api';
 import {
   formatCAD,
+  STANDARD_SIZES,
   validateProductInput,
   type DepartmentId,
   type Occasion,
@@ -28,6 +29,7 @@ import { DEPARTMENTS } from '../lib/seedData';
 
 interface StoreManagerModalProps {
   open: boolean;
+  initialProduct?: Product | 'new';
   products: Product[];
   onClose: () => void;
   onCatalogChanged: () => Promise<void>;
@@ -41,7 +43,8 @@ const EMPTY_FORM: ProductInput = {
   department: 'salwar-suits',
   subcategory: 'Banarasi Silk',
   occasion: 'Festive',
-  price: 375,
+  price: 0,
+  sizes: [...STANDARD_SIZES],
   compareAtPrice: undefined,
   image: '',
   colorName: 'Warm Saffron & Ivory',
@@ -57,6 +60,7 @@ const EMPTY_FORM: ProductInput = {
 
 export function StoreManagerModal({
   open,
+  initialProduct,
   products,
   onClose,
   onCatalogChanged,
@@ -93,7 +97,7 @@ export function StoreManagerModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+
 
   const currentDept = DEPARTMENTS.find((d) => d.id === form.department) ?? DEPARTMENTS[0];
 
@@ -114,6 +118,7 @@ export function StoreManagerModal({
       subcategory: product.subcategory,
       occasion: product.occasion,
       price: product.price,
+      sizes: [...product.sizes],
       compareAtPrice: product.compareAtPrice,
       image: product.image ?? '',
       colorName: product.colorName,
@@ -131,6 +136,14 @@ export function StoreManagerModal({
     setNotice('');
     setTab('form');
   };
+
+  useEffect(()=>{
+    if(!open || !initialProduct)return;
+    if(initialProduct==='new')openAddForm();
+    else openEditForm(initialProduct);
+  },[open,initialProduct]);
+
+  if(!open)return null;
 
   const handleImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -178,6 +191,7 @@ export function StoreManagerModal({
         setNotice(`Added "${form.name}" to your storefront.`);
       }
       await onCatalogChanged();
+      if(initialProduct)onClose();
       setTab('list');
       setEditingId(null);
     } catch (err) {
@@ -191,13 +205,16 @@ export function StoreManagerModal({
     setBusyId(product.id);
     setSubmitError('');
     try {
-      const nextStock = product.stockCount > 0 ? 0 : 5;
+      const raw=product.stockCount>0?'0':window.prompt('How many pieces are available?', '1');
+      if(raw===null)return;
+      const nextStock=Number(raw);
+      if(!Number.isInteger(nextStock)||nextStock<(product.stockCount>0?0:1))throw new Error('Enter a valid quantity.');
       await updateProduct(product.id, { stockCount: nextStock });
       await onCatalogChanged();
       setNotice(
         nextStock === 0
           ? `"${product.name}" marked Out of Stock.`
-          : `"${product.name}" restored to In Stock (5 pcs).`,
+          : `"${product.name}" restored to In Stock (${nextStock} pcs).`,
       );
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Unable to update stock status.');
@@ -249,7 +266,7 @@ export function StoreManagerModal({
           </div>
 
           <div className="flex items-center gap-2">
-            <a
+            {!initialProduct && <><a
               href="/api/guide-pdf"
               download="KB-by-Sufiya-Store-Management-Guide.pdf"
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs border border-[#8B5A2B]/45 text-[#8B5A2B] bg-white hover:bg-[#8B5A2B] hover:text-[#FAF7F2] transition-colors whitespace-nowrap"
@@ -267,7 +284,7 @@ export function StoreManagerModal({
             >
               <Film className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span>Hero Video</span>
-            </button>
+            </button></>}
             <button
               type="button"
               onClick={onClose}
@@ -428,7 +445,7 @@ export function StoreManagerModal({
               <p className="text-xs text-[#6A5A4E]">
                 {editingId
                   ? 'Update the garment details, photo, or stock count (set stock to 0 to mark Out of Stock).'
-                  : 'Every new product automatically includes sizes S–XXXL plus Custom & above-XXXL requests.'}
+                  : 'Choose the sizes available for this garment. Enter zero stock to mark it sold out.'}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -569,13 +586,32 @@ export function StoreManagerModal({
                 </div>
               </div>
 
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Available sizes *</legend>
+                <div className="flex flex-wrap gap-2">
+                  {STANDARD_SIZES.map(size=>{
+                    const selected=form.sizes?.includes(size)??false;
+                    return <button key={size} type="button" aria-pressed={selected}
+                      className={'px-4 py-2 rounded border text-xs '+(selected?'bg-[#38261b] text-white':'bg-white text-[#38261b]')}
+                      onClick={()=>setForm(prev=>({...prev,sizes: selected ? prev.sizes?.filter(s=>s!==size) : [...(prev.sizes??[]),size]}))}>
+                      {size}
+                    </button>
+                  })}
+                </div>
+                <p className="text-xs text-[#746555]">Stock is shared across selected sizes.</p>
+                {errors.sizes && <p role="alert" className="text-xs text-red-800">{errors.sizes}</p>}
+              </fieldset>
+              {form.image && <div className="flex items-center gap-4">
+                <img src={form.image} alt="Product preview" className="h-28 w-20 object-cover rounded"/>
+                <button type="button" className="text-xs underline" onClick={()=>setForm(prev=>({...prev,image:''}))}>Remove photo</button>
+              </div>}
               {/* Image Upload or URL */}
               <div className="p-4 bg-[#F2ECE3]/75 border border-[#2E221B]/12 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium text-[#2E221B]">Product Image</p>
                     <p className="text-[11px] text-[#6A5A4E]">
-                      Upload JPG, PNG, or WebP (max 10 MB) or paste an HTTPS URL.
+                      Upload JPG, PNG or WebP (10 MB max) to the database. HTTPS links store the URL only.
                     </p>
                   </div>
                   <input

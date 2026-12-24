@@ -401,6 +401,7 @@ export function validateProductImageUrl(raw: string): { valid: boolean; error?: 
 }
 
 export interface ProductInput {
+  sizes?: string[];
   name: string;
   department: DepartmentId;
   subcategory: string;
@@ -427,6 +428,7 @@ export function validateProductInput(input: Partial<ProductInput>): {
   const validDepts = new Set<DepartmentId>(['lehengas', 'salwar-suits', 'palazzo-sets', 'anarkalis']);
   const validOccasions = new Set<Occasion>(['Bridal', 'Festive', 'Reception', 'Sangeet', 'Evening']);
 
+  if (input.sizes && !input.sizes.length) errors.sizes='Select at least one available size.';
   if ((input.name ?? '').trim().length < 2) errors.name = 'Enter a product name.';
   if (!input.department || !validDepts.has(input.department)) errors.department = 'Choose a valid category.';
   if (!(input.subcategory ?? '').trim()) errors.subcategory = 'Enter a subcategory.';

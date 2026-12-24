@@ -9,7 +9,7 @@ export const DEPARTMENTS: DepartmentMeta[] = [
     tagline: 'Velvet, Zardozi & Reception Sets',
     description:
       'Voluminous sixteen-kali bridal lehengas with antique dabka, nakshi, and scalloped organza drapes tailored in sizes S to XXXL and custom measurements.',
-    heroImage: '/src/assets/images/dept_bridal_lehenga_1798066851320.jpg',
+    heroImage: '',
     subcategories: ['Velvet Bridal', 'Reception Couture'],
   },
   {
@@ -18,7 +18,7 @@ export const DEPARTMENTS: DepartmentMeta[] = [
     tagline: 'Handloom Silk & Banarasi Sets',
     description:
       'Refined straight-cut salwar kameez ensembles woven in pure katan silk and chanderi with heirloom zari dupattas.',
-    heroImage: '/src/assets/images/dept_salwar_palazzo_1798066850971.jpg',
+    heroImage: '',
     subcategories: ['Banarasi Silk', 'Festive Kurtas'],
   },
   {
@@ -27,7 +27,7 @@ export const DEPARTMENTS: DepartmentMeta[] = [
     tagline: 'Wide-Leg Festive & Sangeet Wear',
     description:
       'Fluid embroidered kurta and wide-leg palazzo sets designed for graceful movement across daytime rituals and evening celebrations.',
-    heroImage: '/src/assets/images/hero_emerald_lehenga_1798066850860.jpg',
+    heroImage: '',
     subcategories: ['Embroidered Palazzo', 'Sharara Suits'],
   },
   {
@@ -36,7 +36,7 @@ export const DEPARTMENTS: DepartmentMeta[] = [
     tagline: 'Kalidar Flare & Custom Silhouettes',
     description:
       'Floor-length paneled kalidar Anarkalis crafted with delicate resham, gota patti, and made-to-measure bodice tailoring.',
-    heroImage: '/src/assets/images/dept_bridal_lehenga_1798066851320.jpg',
+    heroImage: '',
     subcategories: ['Kalidar Gowns', 'Evening Anarkalis'],
   },
 ];
@@ -51,7 +51,6 @@ export const SEED_PRODUCTS: Product[] = [
     occasion: 'Bridal',
     price: 1408.33,
     compareAtPrice: 1600,
-    image: '/src/assets/images/dept_bridal_lehenga_1798066851320.jpg',
     imagePosition: 'object-top',
     motif: 'lehenga',
     colorName: 'Deep Emerald',
@@ -76,7 +75,6 @@ export const SEED_PRODUCTS: Product[] = [
     subcategory: 'Embroidered Palazzo',
     occasion: 'Festive',
     price: 446.67,
-    image: '/src/assets/images/dept_salwar_palazzo_1798066850971.jpg',
     imagePosition: 'object-top',
     motif: 'salwar',
     colorName: 'Heritage Forest',
@@ -101,7 +99,6 @@ export const SEED_PRODUCTS: Product[] = [
     subcategory: 'Reception Couture',
     occasion: 'Reception',
     price: 1866.67,
-    image: '/src/assets/images/hero_emerald_lehenga_1798066850860.jpg',
     imagePosition: 'object-[82%_20%]',
     motif: 'lehenga',
     colorName: 'Obsidian Forest & Antique Gold',

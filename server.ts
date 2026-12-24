@@ -1,3 +1,4 @@
+import {installCatalog} from './server/catalogStore';
 import 'dotenv/config';
 import {clerkMiddleware,getAuth} from '@clerk/express';
 import {installAccess} from './server/access';
@@ -10,12 +11,9 @@ import {
   calculateBagTotals,
   filterAndSortProducts,
   FREE_SHIPPING_THRESHOLD,
-  STANDARD_SIZES,
   validateBespokeForm,
   validateCheckoutForm,
   validateHeroVideoUrl,
-  validateProductImageUrl,
-  validateProductInput,
   type BagItem,
   type BespokeInquiryRecord,
   type CustomMeasurements,
@@ -34,7 +32,6 @@ const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 const STORE_PATH = path.resolve(DATA_DIR, 'store-cad.json');
 const GUIDE_PDF_PATH = path.resolve(process.cwd(), 'private', 'guides', 'KB-by-Sufiya-Store-Management-Guide.pdf');
 const MAX_VIDEO_BYTES = 45 * 1024 * 1024; // 45 MB limit
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB limit
 
 const DEFAULT_VIDEO_URL =
   '/assets/aistudio/Wedding_outfit_of_the_day__trending__trendingreels____fyp__reelkarofeelkaro__suit_349267bb.mp4';
@@ -43,8 +40,8 @@ const DEFAULT_HERO_MEDIA: HeroMediaConfig = {
   mode: 'video',
   videoUrl: DEFAULT_VIDEO_URL,
   videoLabel: 'Wedding Suit Campaign Reel',
-  posterUrl: '/src/assets/images/hero_emerald_lehenga_1798066850860.jpg',
-  mobilePosterUrl: '/src/assets/images/dept_bridal_lehenga_1798066851320.jpg',
+  posterUrl: '',
+  mobilePosterUrl: '',
   eyebrow: 'Chapter I · Bridal Edit',
   headline: 'KB by Sufiya',
   subtitle: 'a beginning shaped by artistry, detail, and timeless craft.',
@@ -151,15 +148,9 @@ function readStore(): PersistedStore {
         scrimOpacity: 0.14,
       };
     }
-    const hasLegacyProducts =
-      !Array.isArray(parsed.products) ||
-      parsed.products.length === 0 ||
-      parsed.products.some((p) => !VALID_DEPARTMENT_IDS.has(p.department)) ||
-      parsed.products.some((p) => !p.sizes?.includes('XXXL'));
-
     const store: PersistedStore = {
       catalogCurrency:'CAD',
-      products: hasLegacyProducts ? SEED_PRODUCTS : (parsed.products as Product[]),
+      products: parsed.products ?? [],
       bags: parsed.bags && typeof parsed.bags === 'object' ? parsed.bags : {},
       wishlists: parsed.wishlists && typeof parsed.wishlists === 'object' ? parsed.wishlists : {},
       orders: parsed.orders && typeof parsed.orders === 'object' ? parsed.orders : {},
@@ -168,7 +159,7 @@ function readStore(): PersistedStore {
       heroMedia: migratedHero,
     };
 
-    if (hasLegacyProducts || migratedHero !== existingHero) {
+    if (migratedHero !== existingHero) {
       writeStore(store);
     }
     return store;
@@ -231,6 +222,15 @@ function hydrateBag(store: PersistedStore, sessionId: string) {
   };
 }
 
+// Never serialize a request's live catalog back into the legacy seed snapshot.
+function catalogStore(res:express.Response):PersistedStore {
+  const state=readStore();
+  const products:Product[]=res.locals.catalog;
+  if(!Array.isArray(products))throw Error('Catalog not loaded');
+  const source=state.products;
+  return Object.assign(state,{products,toJSON:()=>({...state,products:source})});
+}
+
 function getAccountId(req: express.Request) {
   return 'account:' + getAuth(req).userId;
 }
@@ -268,6 +268,8 @@ async function startServer() {
   });
 
   
+  installCatalog(app,()=>readStore().products);
+
   // Owner routes inherit installAccess(app)'s requireAdmin guard.
   app.use(['/api/orders','/api/admin'], (_req,res,next)=>{
     res.set('Cache-Control','private, no-store');
@@ -288,12 +290,12 @@ async function startServer() {
   });
 
   app.get('/api/admin/dashboard', (_req,res)=>{
-    const store=readStore();
+    const store=catalogStore(res);
     const orders = Object.values(store.orders).flat().filter(order=>!order.archivedAt).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
     const totalOrderValue = orders.reduce((cents,order)=>
       order.currency==='CAD' && order.status!=='Cancelled'
         ? cents+Math.round(order.total*100) : cents,0)/100;
-    res.json({orders, statistics:{
+    res.json({orders, products:store.products, statistics:{
       totalOrders:orders.length,totalOrderValue,
       pendingOrders:orders.filter(order=>order.status !== 'Dispatched' && order.status !== 'Cancelled').length,
       totalProducts:store.products.length,
@@ -330,7 +332,9 @@ async function startServer() {
   // Hero Media Config API
   app.get('/api/hero-media', (_req, res) => {
     const store = readStore();
-    res.json({ heroMedia: store.heroMedia });
+    const pictures=(res.locals.catalog as Product[]).filter(p=>p.image);
+    res.json({heroMedia:{...store.heroMedia,
+      posterUrl:pictures[0]?.image??'',mobilePosterUrl:pictures[1]?.image??pictures[0]?.image??''}});
   });
 
   app.put('/api/hero-media', (req, res) => {
@@ -481,7 +485,7 @@ async function startServer() {
 
   // Categories (Garments only)
   app.get('/api/categories', (_req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const categories = DEPARTMENTS.map((dept) => {
       const deptProducts = store.products.filter((p) => p.department === dept.id);
       const subcategoryCounts = dept.subcategories.map((sub) => ({
@@ -490,6 +494,7 @@ async function startServer() {
       }));
       return {
         ...dept,
+        heroImage:deptProducts.find(p=>p.image)?.image || '',
         count: deptProducts.length,
         subcategoryCounts,
       };
@@ -502,7 +507,7 @@ async function startServer() {
 
   // Products catalog with server-side filtering & sorting
   app.get('/api/products', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const validOccasions = new Set(['all', 'Bridal', 'Festive', 'Reception', 'Sangeet', 'Evening']);
     const validSorts = new Set(['featured', 'price_asc', 'price_desc', 'newest']);
 
@@ -538,7 +543,7 @@ async function startServer() {
   });
 
   app.get('/api/products/:slug', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const slug = sanitizeText(req.params.slug, 120);
     const product = store.products.find((p) => p.slug === slug || p.id === slug);
     if (!product) {
@@ -559,228 +564,14 @@ async function startServer() {
     fs.createReadStream(GUIDE_PDF_PATH).pipe(res);
   });
 
-  // Product Image Upload & Serving
-  app.post(
-    '/api/products/upload-image',
-    express.raw({
-      type: ['image/jpeg', 'image/png', 'image/webp', 'application/octet-stream'],
-      limit: MAX_IMAGE_BYTES,
-    }),
-    (req, res) => {
-      const contentType = String(req.header('content-type') || '').toLowerCase();
-      const rawName = sanitizeText(req.header('x-file-name'), 120);
-      const extFromName = path.extname(rawName).toLowerCase();
-      let ext: '.jpg' | '.png' | '.webp' | null = null;
-      if (contentType.includes('png') || extFromName === '.png') ext = '.png';
-      else if (contentType.includes('webp') || extFromName === '.webp') ext = '.webp';
-      else if (contentType.includes('jpeg') || contentType.includes('jpg') || extFromName === '.jpg' || extFromName === '.jpeg') ext = '.jpg';
-
-      if (!ext) {
-        res.status(400).json({ error: 'Only JPG, PNG, and WebP images are supported.' });
-        return;
-      }
-      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-        res.status(400).json({ error: 'Uploaded image file is empty.' });
-        return;
-      }
-      if (req.body.length > MAX_IMAGE_BYTES) {
-        res.status(413).json({ error: 'Image must be under 10 MB.' });
-        return;
-      }
-      if (!fs.existsSync(UPLOADS_DIR)) {
-        fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-      }
-      const filename = `prod-${crypto.randomBytes(8).toString('hex')}${ext}`;
-      const targetPath = path.resolve(UPLOADS_DIR, filename);
-      if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
-        res.status(400).json({ error: 'Invalid upload destination.' });
-        return;
-      }
-      fs.writeFileSync(targetPath, req.body);
-      res.status(201).json({ imageUrl: `/api/product-media/${filename}`, filename });
-    },
-  );
-
-  app.get('/api/product-media/:filename', (req, res) => {
-    const filename = String(req.params.filename || '');
-    if (!/^[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i.test(filename)) {
-      res.status(400).json({ error: 'Invalid image identifier.' });
-      return;
-    }
-    const resolved = path.resolve(UPLOADS_DIR, filename);
-    if (!resolved.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) {
-      res.status(404).json({ error: 'Image file not found.' });
-      return;
-    }
-    const ext = path.extname(filename).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
-    res.setHeader('Content-Type', mime);
-    fs.createReadStream(resolved).pipe(res);
-  });
-
-  // Product Management CRUD (Add / Edit / Out of Stock / Delete)
-  app.post('/api/products', (req, res) => {
-    const store = readStore();
-    const department = sanitizeText(req.body?.department, 32) as DepartmentId;
-    const rawImg = sanitizeText(req.body?.image, 300);
-    const imgCheck = validateProductImageUrl(rawImg);
-    if (!imgCheck.valid) {
-      res.status(400).json({ error: imgCheck.error ?? 'Invalid image URL.' });
-      return;
-    }
-    const input = {
-      name: sanitizeText(req.body?.name, 100),
-      department,
-      subcategory: sanitizeText(req.body?.subcategory, 60),
-      occasion: sanitizeText(req.body?.occasion, 32) as Occasion,
-      price: Number(req.body?.price),
-      compareAtPrice: req.body?.compareAtPrice ? Number(req.body.compareAtPrice) : undefined,
-      image: imgCheck.normalized || undefined,
-      colorName: sanitizeText(req.body?.colorName, 60) || 'Signature Tone',
-      colorHex: /^#[0-9a-fA-F]{6}$/.test(String(req.body?.colorHex ?? '')) ? String(req.body.colorHex) : '#C96F3B',
-      fabric: sanitizeText(req.body?.fabric, 80),
-      craftsmanship: sanitizeText(req.body?.craftsmanship, 240) || 'Hand-finished by KB by Sufiya artisans.',
-      description: sanitizeText(req.body?.description, 600),
-      deliveryEstimate: sanitizeText(req.body?.deliveryEstimate, 80) || 'Ships in 5–7 business days',
-      stockCount: Math.max(0, Math.floor(Number(req.body?.stockCount ?? 0))),
-      featured: Boolean(req.body?.featured),
-      isNew: req.body?.isNew !== false,
-    };
-
-    const validation = validateProductInput(input);
-    if (!validation.valid) {
-      res.status(400).json({ error: 'Please complete all required product fields.', errors: validation.errors });
-      return;
-    }
-
-    const motif: Product['motif'] =
-      input.department === 'lehengas' ? 'lehenga' : input.department === 'anarkalis' ? 'anarkali' : 'salwar';
-    const baseSlug = input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
-    const id = `kb-p-${crypto.randomBytes(4).toString('hex')}`;
-
-    const product: Product = {
-      id,
-      slug: `${baseSlug || id}-${id.slice(-4)}`,
-      name: input.name,
-      department: input.department,
-      subcategory: input.subcategory,
-      occasion: input.occasion,
-      price: (Math.round(input.price*100)/100),
-      compareAtPrice: input.compareAtPrice && input.compareAtPrice > input.price ? (Math.round(input.compareAtPrice*100)/100) : undefined,
-      image: input.image,
-      motif,
-      colorName: input.colorName,
-      colorHex: input.colorHex,
-      fabric: input.fabric,
-      craftsmanship: input.craftsmanship,
-      description: input.description,
-      deliveryEstimate: input.deliveryEstimate,
-      sizes: [...STANDARD_SIZES],
-      allowCustomMeasurements: true,
-      featured: Boolean(input.featured),
-      isNew: Boolean(input.isNew),
-      stockCount: input.stockCount,
-    };
-
-    store.products.unshift(product);
-    writeStore(store);
-    res.status(201).json({ product });
-  });
-
-  app.put('/api/products/:id', (req, res) => {
-    const store = readStore();
-    const id = sanitizeText(req.params.id, 64);
-    const idx = store.products.findIndex((p) => p.id === id);
-    if (idx === -1) {
-      res.status(404).json({ error: 'Product not found.' });
-      return;
-    }
-
-    const existing = store.products[idx];
-    let nextImage = existing.image;
-    if (typeof req.body?.image === 'string') {
-      const imgCheck = validateProductImageUrl(req.body.image);
-      if (!imgCheck.valid) {
-        res.status(400).json({ error: imgCheck.error ?? 'Invalid image URL.' });
-        return;
-      }
-      nextImage = imgCheck.normalized || undefined;
-    }
-
-    const nextDept = (
-      typeof req.body?.department === 'string' && VALID_DEPARTMENT_IDS.has(req.body.department)
-        ? req.body.department
-        : existing.department
-    ) as DepartmentId;
-
-    const updated: Product = {
-      ...existing,
-      name: typeof req.body?.name === 'string' && req.body.name.trim() ? sanitizeText(req.body.name, 100) : existing.name,
-      department: nextDept,
-      subcategory:
-        typeof req.body?.subcategory === 'string' && req.body.subcategory.trim()
-          ? sanitizeText(req.body.subcategory, 60)
-          : existing.subcategory,
-      occasion:
-        typeof req.body?.occasion === 'string' &&
-        ['Bridal', 'Festive', 'Reception', 'Sangeet', 'Evening'].includes(req.body.occasion)
-          ? (req.body.occasion as Occasion)
-          : existing.occasion,
-      price:
-        typeof req.body?.price === 'number' && Number.isFinite(req.body.price) && req.body.price > 0
-          ? (Math.round(req.body.price*100)/100)
-          : existing.price,
-      image: nextImage,
-      colorName:
-        typeof req.body?.colorName === 'string' && req.body.colorName.trim()
-          ? sanitizeText(req.body.colorName, 60)
-          : existing.colorName,
-      fabric:
-        typeof req.body?.fabric === 'string' && req.body.fabric.trim()
-          ? sanitizeText(req.body.fabric, 80)
-          : existing.fabric,
-      description:
-        typeof req.body?.description === 'string' && req.body.description.trim()
-          ? sanitizeText(req.body.description, 600)
-          : existing.description,
-      stockCount:
-        req.body?.stockCount !== undefined && Number.isFinite(Number(req.body.stockCount))
-          ? Math.max(0, Math.floor(Number(req.body.stockCount)))
-          : existing.stockCount,
-    };
-
-    store.products[idx] = updated;
-    writeStore(store);
-    res.json({ product: updated });
-  });
-
-  app.delete('/api/products/:id', (req, res) => {
-    const store = readStore();
-    const id = sanitizeText(req.params.id, 64);
-    const exists = store.products.some((p) => p.id === id);
-    if (!exists) {
-      res.status(404).json({ error: 'Product not found.' });
-      return;
-    }
-    store.products = store.products.filter((p) => p.id !== id);
-    for (const sid of Object.keys(store.bags)) {
-      store.bags[sid] = store.bags[sid].filter((line) => line.productId !== id);
-    }
-    for (const sid of Object.keys(store.wishlists)) {
-      store.wishlists[sid] = store.wishlists[sid].filter((pid) => pid !== id);
-    }
-    writeStore(store);
-    res.json({ deleted: true, id });
-  });
-
   // Shopping Bag API
   app.get('/api/bag', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     res.json(hydrateBag(store, getSessionId(req)));
   });
 
   app.post('/api/bag', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const sessionId = getSessionId(req);
     const productId = sanitizeText(req.body?.productId, 64);
     const size = sanitizeText(req.body?.size, 32) || 'M';
@@ -840,7 +631,7 @@ async function startServer() {
   });
 
   app.patch('/api/bag/:lineId', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const sessionId = getSessionId(req);
     const lineId = sanitizeText(req.params.lineId, 64);
     const qtyRaw = Number(req.body?.quantity);
@@ -870,7 +661,7 @@ async function startServer() {
   });
 
   app.delete('/api/bag/:lineId', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const sessionId = getSessionId(req);
     const lineId = sanitizeText(req.params.lineId, 64);
     const lines = store.bags[sessionId] ?? [];
@@ -881,14 +672,14 @@ async function startServer() {
 
   // Wishlist API
   app.get('/api/wishlist', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const sessionId = getSessionId(req);
-    const ids = store.wishlists[sessionId] ?? [];
+    const ids = (store.wishlists[sessionId] ?? []).filter(id=>store.products.some(p=>p.id===id));
     res.json({ productIds: ids });
   });
 
   app.post('/api/wishlist/toggle', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const sessionId = getSessionId(req);
     const productId = sanitizeText(req.body?.productId, 64);
     if (!store.products.some((p) => p.id === productId)) {
@@ -909,21 +700,36 @@ async function startServer() {
 
   // Orders API (authoritative server-side price & total calculation)
   app.get('/api/orders', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const sessionId = getAccountId(req);
     res.json({ orders: store.orders[sessionId] ?? [] });
   });
 
   app.post('/api/orders', (req, res) => {
-    const store = readStore();
+    const store = catalogStore(res);
     const sessionId = getAccountId(req);
-    const bag = hydrateBag(store, getSessionId(req));
-
+    const bagId=getSessionId(req);
+    const bag = hydrateBag(store, bagId);
+    if (bag.items.length !== (store.bags[bagId] ?? []).length) {
+      store.bags[bagId]=store.bags[bagId].filter(line=>store.products.some(p=>p.id===line.productId));
+      writeStore(store);
+      res.status(409).json({error:'An item was removed from the catalog. Refresh and review your bag before ordering.'});
+      return;
+    }
     if (bag.items.length === 0) {
       res.status(400).json({ error: 'Your shopping bag is empty.' });
       return;
     }
 
+    const requested = new Map<string,number>();
+    for (const line of bag.items) {
+      const quantity=(requested.get(line.productId)??0)+line.quantity;
+      requested.set(line.productId,quantity);
+      if (!line.product.sizes.includes(line.size) || quantity>line.product.stockCount) {
+        res.status(409).json({error:'A size or quantity is no longer available. Please update your bag.'});
+        return;
+      }
+    }
     const allowedPayments = new Set(['COD', 'Card on Delivery', 'Bank Transfer']);
     const rawPayment = sanitizeText(req.body?.paymentMethod, 32);
     const paymentMethod = (

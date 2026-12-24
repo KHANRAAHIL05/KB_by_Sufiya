@@ -1,10 +1,13 @@
+import {ProductManager} from './ProductManager';
+import {Plus} from 'lucide-react';
+import type {Product} from '../../lib/catalog';
 import './AdminDashboard.css';
 import {LayoutDashboard, ShoppingBag, Store, RefreshCw, ChevronDown, Package, MapPin, UserRound, Search} from 'lucide-react';
 import {useState,useEffect} from 'react';
 import {UserButton} from '@clerk/react';
 import {formatCAD,type OrderRecord} from '../../lib/catalog';
 
-type Summary = {orders:OrderRecord[], statistics:Record<string,number>};
+type Summary = {products:Product[], orders:OrderRecord[], statistics:Record<string,number>};
 
 async function request(url:string, method='GET', status?:string){
   const response=await fetch('/api/admin/'+url,{
@@ -22,7 +25,9 @@ async function request(url:string, method='GET', status?:string){
 
 export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
   const [data,setData]=useState<Summary>();
-  const [overview,setOverview]=useState(true);
+  const [page,setPage]=useState<'overview'|'orders'|'products'>('overview');
+  const [newProduct,setNewProduct]=useState(false);
+  const overview=page==='overview';
   const [filter,setFilter]=useState('All');
   const [query,setQuery]=useState('');
   const [busy,setBusy]=useState(false);
@@ -56,16 +61,21 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
     <aside>
       <div className="brand">KB by Sufiya<small>Atelier management</small></div>
       <nav aria-label="Administration">
-        <button aria-pressed={overview} onClick={()=>setOverview(true)}><LayoutDashboard size={18}/>Overview</button>
-        <button aria-pressed={!overview} onClick={()=>setOverview(false)}><ShoppingBag size={18}/>Orders</button>
+        <button aria-pressed={overview} onClick={()=>setPage('overview')}><LayoutDashboard size={18}/>Overview</button>
+        <button aria-pressed={page==='orders'} onClick={()=>setPage('orders')}><ShoppingBag size={18}/>Orders</button>
+        <button aria-pressed={page==='products'} onClick={()=>setPage('products')}><Package size={18}/>Manage products</button>
         <button onClick={onVisitStore}><Store size={18}/>Visit store</button>
       </nav>
       <div className="owner"><UserButton/> Store owner</div>
     </aside>
     <section>
       <header>
-        <h1>{overview?'Dashboard':'Orders'}</h1>
+        <h1>{overview?'Dashboard':page==='products'?'Products':'Orders'}</h1>
+        <div className="kb-top-actions">
+          {page!=='products' && <button onClick={()=>setPage('products')}><Package size={16}/>Manage products</button>}
+          <button className="kb-add" disabled={!data} onClick={()=>{setNewProduct(true);setPage('products')}}><Plus size={16}/>Add product</button>
         <button onClick={refresh}><RefreshCw size={16}/> Refresh</button>
+        </div>
       </header>
       {overview && <div className="welcome"><small>KB by Sufiya</small><h2>Welcome back.</h2>
         <p>{stats ? stats.pendingOrders+' orders awaiting dispatch' : 'Boutique overview'}</p></div>}
@@ -79,6 +89,8 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
           </div>)}
       </div>}
       {overview && <p className="note">CAD order value excludes cancellations and historical INR orders. Payments are tracked separately.</p>}
+      {page==='products' ? data && <ProductManager key={String(newProduct)} products={data.products} reload={refresh}
+        openNew={newProduct} onDone={()=>setNewProduct(false)}/> :
       <div className="ledger">
       <div className="line"><h2>{overview?'Recent orders':'All orders'}</h2>
         <select aria-label="Order status" value={filter} onChange={e=>setFilter(e.target.value)}>
@@ -130,8 +142,8 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
           </>}
         </div>
       </details>)}
-      {overview && orders && orders.length>8 && <button onClick={()=>setOverview(false)}>See all orders →</button>}
-      </div>
+      {overview && orders && orders.length>8 && <button onClick={()=>setPage('orders')}>See all orders →</button>}
+      </div>}
     </section>
   </main>
 }

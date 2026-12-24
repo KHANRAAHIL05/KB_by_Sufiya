@@ -93,3 +93,24 @@
  .atelier .kb-actions button{flex:1 1 140px;justify-content:center}
  .atelier .line select{width:100%}
 }
+
+/* Product management */
+.atelier .kb-top-actions{display:flex;flex-wrap:wrap;gap:8px}
+.atelier header .kb-add{background:#382619;color:white;border-color:#382619}
+.atelier .kb-top-actions button:hover,.atelier .kb-edit button:hover{box-shadow:0 2px 8px #49240c22}
+.kb-products article{display:grid;align-items:center;gap:22px;grid-template-columns:90px minmax(0,1fr) auto auto;padding:18px 0;border-top:1px solid #ede5db;overflow-wrap:anywhere}
+.atelier .kb-photo{aspect-ratio:3/4;overflow:hidden;padding:0;background:#f6efe6;color:#795531;flex-direction:column;justify-content:center;font-size:12px}
+.kb-photo img{width:100%;height:100%;object-fit:cover}
+.kb-products h3{font:600 22px/1.2 var(--font-display,Georgia);margin:4px 0}
+.kb-sizes{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.kb-sizes span{background:#f8f3ec;color:#57402e;border-radius:4px;padding:3px 7px;font-size:11px}
+.kb-stock{font-size:13px}
+.atelier .kb-stock button{padding:5px 0;color:#865d39;text-decoration:underline}
+.kb-edit{display:grid;gap:6px}
+.atelier .kb-edit button{padding:8px 14px;border:1px solid #e7dcd0;font-size:13px}
+.atelier .kb-edit .kb-danger{color:#923b31}
+@media(max-width:980px){
+ .kb-products article{grid-template-columns:76px minmax(0,1fr);gap:12px}
+ .kb-stock,.kb-edit{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+ .atelier .kb-top-actions button{font-size:12px;padding:9px}
+}

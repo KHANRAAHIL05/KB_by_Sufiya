@@ -60,8 +60,8 @@ const DEFAULT_HERO_MEDIA: HeroMediaConfig = {
   videoUrl:
     '/assets/aistudio/Wedding_outfit_of_the_day__trending__trendingreels____fyp__reelkarofeelkaro__suit_349267bb.mp4',
   videoLabel: 'Wedding Suit Campaign Reel',
-  posterUrl: '/src/assets/images/hero_emerald_lehenga_1798066850860.jpg',
-  mobilePosterUrl: '/src/assets/images/dept_bridal_lehenga_1798066851320.jpg',
+  posterUrl: '',
+  mobilePosterUrl: '',
   eyebrow: 'Chapter I · Bridal Edit',
   headline: 'KB by Sufiya',
   subtitle: 'a beginning shaped by artistry, detail, and timeless craft.',
@@ -221,6 +221,10 @@ export default function App() {
 
   const handleQuickAdd = useCallback(
     async (product: Product) => {
+      if(product.sizes.every(size=>size==='Custom')){
+        setActiveProduct(product);
+        return;
+      }
       const defaultSize =
         product.sizes.find((s) => s === 'M') ??
         product.sizes.find((s) => s !== 'Custom') ??
