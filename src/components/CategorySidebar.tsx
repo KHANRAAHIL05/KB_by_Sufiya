@@ -1,24 +1,12 @@
 import { RotateCcw, X } from 'lucide-react';
-import type { Occasion } from '../lib/catalog';
 
 interface CategorySidebarProps {
-  selectedOccasion: Occasion | 'all';
   selectedMaxPrice: number | null;
-  onSelectOccasion: (occasion: Occasion | 'all') => void;
   onSelectMaxPrice: (maxPrice: number | null) => void;
   onResetFilters: () => void;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
 }
-
-const OCCASIONS: Array<Occasion | 'all'> = [
-  'all',
-  'Bridal',
-  'Reception',
-  'Sangeet',
-  'Festive',
-  'Evening',
-];
 
 const PRICE_TIERS: Array<{ label: string; value: number | null }> = [
   { label: 'All Prices', value: null },
@@ -28,15 +16,12 @@ const PRICE_TIERS: Array<{ label: string; value: number | null }> = [
 ];
 
 function SidebarContent({
-  selectedOccasion,
   selectedMaxPrice,
-  onSelectOccasion,
   onSelectMaxPrice,
   onResetFilters,
   onAfterSelect,
 }: Omit<CategorySidebarProps, 'mobileOpen' | 'onCloseMobile'> & { onAfterSelect?: () => void }) {
   const hasActiveFilters =
-    selectedOccasion !== 'all' ||
     selectedMaxPrice !== null;
 
   return (
@@ -58,35 +43,6 @@ function SidebarContent({
             <span>Reset</span>
           </button>
         )}
-      </div>
-
-      {/* Occasion Filter */}
-      <div className="space-y-3 pt-2">
-        <h4 className="text-xs tracking-[0.16em] text-[#8B5A2B]">
-          Occasion
-        </h4>
-        <div className="grid grid-cols-2 gap-2">
-          {OCCASIONS.map((occasion) => {
-            const active = selectedOccasion === occasion;
-            return (
-              <button
-                key={occasion}
-                type="button"
-                onClick={() => {
-                  onSelectOccasion(occasion);
-                  onAfterSelect?.();
-                }}
-                className={`px-3 py-2 text-xs text-center transition-colors cursor-pointer border whitespace-nowrap ${
-                  active
-                    ? 'bg-[#2E221B] text-[#FAF7F2] border-[#2E221B] font-medium'
-                    : 'bg-transparent text-[#6A5A4E] border-[#2E221B]/18 hover:border-[#8B5A2B] hover:text-[#2E221B]'
-                }`}
-              >
-                {occasion === 'all' ? 'All Events' : occasion}
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {/* Price Ceiling Filter */}

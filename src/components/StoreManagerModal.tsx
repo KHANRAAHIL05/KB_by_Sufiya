@@ -22,7 +22,6 @@ import {
   STANDARD_SIZES,
   validateProductInput,
   type DepartmentId,
-  type Occasion,
   type Product,
   type ProductInput,
 } from '../lib/catalog';
@@ -37,13 +36,11 @@ interface StoreManagerModalProps {
   onOpenHeroVideo: () => void;
 }
 
-const OCCASIONS: Occasion[] = ['Bridal', 'Festive', 'Reception', 'Sangeet', 'Evening'];
 
 const EMPTY_FORM: ProductInput = {
   name: '',
   department: 'salwar-suits',
   subcategory: 'Banarasi Silk',
-  occasion: 'Festive',
   price: 0,
   sizes: [...STANDARD_SIZES],
   compareAtPrice: undefined,
@@ -118,7 +115,6 @@ export function StoreManagerModal({
       name: product.name,
       department: product.department,
       subcategory: product.subcategory,
-      occasion: product.occasion,
       price: product.price,
       sizes: [...product.sizes],
       compareAtPrice: product.compareAtPrice,
@@ -506,24 +502,6 @@ export function StoreManagerModal({
                     {currentDept.subcategories.map((sub) => (
                       <option key={sub} value={sub}>
                         {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="pm-occ" className="block text-xs text-[#2E221B] font-medium mb-1">
-                    Occasion *
-                  </label>
-                  <select
-                    id="pm-occ"
-                    value={form.occasion}
-                    onChange={(e) => setForm((p) => ({ ...p, occasion: e.target.value as Occasion }))}
-                    className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
-                  >
-                    {OCCASIONS.map((occ) => (
-                      <option key={occ} value={occ}>
-                        {occ}
                       </option>
                     ))}
                   </select>

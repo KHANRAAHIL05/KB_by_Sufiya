@@ -1,3 +1,4 @@
+import {decodeDesign,saveDesign,listDesigns,designPhoto} from './server/designRequests';
 import {installCatalog,migrateCatalog} from './server/catalogStore';
 import 'dotenv/config';
 import {clerkMiddleware,getAuth} from '@clerk/express';
@@ -259,6 +260,7 @@ async function startServer() {
   app.use(clerkMiddleware({authorizedParties:[process.env.FRONTEND_URL || 'http://localhost:3000']}));
   installAccess(app);
   app.disable('x-powered-by');
+  app.post('/api/inquiries',express.json({limit:'4300kb'}));
   app.use(express.json({ limit: '100kb' }));
 
   app.use((_req, res, next) => {
@@ -289,19 +291,22 @@ async function startServer() {
     res.json({success:true});
   });
 
-  app.get('/api/admin/dashboard', (_req,res)=>{
+  app.get('/api/admin/dashboard', async (_req,res,next)=>{
+    try{
     const store=catalogStore(res);
     const orders = Object.values(store.orders).flat().filter(order=>!order.archivedAt).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
     const totalOrderValue = orders.reduce((cents,order)=>
       order.currency==='CAD' && order.status!=='Cancelled'
         ? cents+Math.round(order.total*100) : cents,0)/100;
-    res.json({orders, products:store.products, statistics:{
+    const inquiries=await listDesigns(Object.values(store.inquiries).flat());
+    res.set('Cache-Control','private, no-store').json({orders, inquiries, products:store.products, statistics:{
       totalOrders:orders.length,totalOrderValue,
       pendingOrders:orders.filter(order=>order.status !== 'Dispatched' && order.status !== 'Cancelled').length,
       totalProducts:store.products.length,
       outOfStock:store.products.filter(p=>p.stockCount===0).length,
-      totalInquiries:Object.values(store.inquiries).flat().length
+      totalInquiries:inquiries.length
     }});
+    }catch(e){next(e)}
   });
   app.patch('/api/admin/orders/:id/status',(req,res)=>{
     const store=readStore();
@@ -796,15 +801,32 @@ async function startServer() {
   });
 
   // Bespoke & Custom Extended-Size Inquiries API
-  app.get('/api/inquiries', (req, res) => {
-    const store = readStore();
-    const sessionId = getAccountId(req);
-    res.json({ inquiries: store.inquiries[sessionId] ?? [] });
+  app.get('/api/inquiries', async (req,res)=>{
+    const account=getAccountId(req);
+    try{
+      const inquiries=await listDesigns(readStore().inquiries[account]??[],account);
+      res.set('Cache-Control','private, no-store').json({inquiries});
+    }catch{res.status(503).json({error:'Cannot load design requests.'})}
   });
 
-  app.post('/api/inquiries', (req, res) => {
-    const store = readStore();
+  const photoRoute=(admin:boolean):express.RequestHandler=>async(req,res)=>{
+    res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
+      'Content-Security-Policy':"default-src 'none'; sandbox",'Cross-Origin-Resource-Policy':'same-origin'});
+    try{
+      const photo=await designPhoto(String(req.params.id),admin?undefined:getAccountId(req));
+      if(!photo){res.sendStatus(404);return}
+      res.type('image/jpeg').send(photo);
+    }catch{res.sendStatus(503)}
+  };
+  app.get('/api/inquiries/:id/photo',photoRoute(false));
+  app.get('/api/admin/inquiries/:id/photo',photoRoute(true));
+
+  app.post('/api/inquiries', async (req, res) => {
     const sessionId = getAccountId(req);
+    const photo=decodeDesign(req.body?.designImage);
+    if(req.body?.designImage!=null&&!photo){
+      res.status(400).json({error:'Please select a valid design photo.'});return;
+    }
 
     const rawMeasurements =
       req.body?.measurements && typeof req.body.measurements === 'object'
@@ -831,7 +853,6 @@ async function startServer() {
       garmentType: sanitizeText(req.body?.garmentType, 120),
       fabricPreference: sanitizeText(req.body?.fabricPreference, 80) || 'Silk Velvet',
       preferredPalette: sanitizeText(req.body?.preferredPalette, 80) || 'Ivory Silk & Antique Bronze',
-      eventDate: sanitizeText(req.body?.eventDate, 32),
       budgetRange: sanitizeText(req.body?.budgetRange, 64) || 'Made-to-Measure Quote',
       sizeRequired: sanitizeText(req.body?.sizeRequired, 40),
       measurements,
@@ -839,6 +860,9 @@ async function startServer() {
     };
 
     const validation = validateBespokeForm(payload);
+    if(!measurements || validation.errors.measurements){
+      res.status(400).json({error:'Enter bust, waist and hip measurements in inches.'});return;
+    }
     if (!validation.valid) {
       res.status(400).json({ error: 'Please complete the required bespoke inquiry fields.', errors: validation.errors });
       return;
@@ -848,14 +872,11 @@ async function startServer() {
       ...payload,
       id: `AT-${crypto.randomUUID()}`,
       createdAt: new Date().toISOString(),
-      status: 'Consultation Scheduled',
+      status: 'Received',
+      hasPhoto: Boolean(photo),
     };
-
-    const list = store.inquiries[sessionId] ?? [];
-    list.unshift(inquiry);
-    store.inquiries[sessionId] = list.slice(0, 25);
-    writeStore(store);
-
+    try{await saveDesign(sessionId,inquiry,photo)}
+    catch{res.status(503).json({error:'Your request could not be saved. Please try again.'});return}
     res.status(201).json({ inquiry });
   });
 

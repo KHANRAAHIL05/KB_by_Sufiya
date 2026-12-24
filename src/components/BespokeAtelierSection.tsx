@@ -26,6 +26,10 @@ const STEPS = [
   },
 ];
 
+export function MakingTime(){
+  return <p className="mt-5 border-l-2 border-[#98683c] bg-[#f4e9db] px-4 py-3 text-sm leading-relaxed text-[#513825]">Please allow <strong>40–45 days</strong> to make your bespoke garment. Shipping time is additional.</p>;
+}
+
 export function BespokeAtelierSection({
   inquiryCount,
   onOpenBespoke,
@@ -52,6 +56,7 @@ export function BespokeAtelierSection({
               Commission a one-of-a-kind bridal lehenga, custom salwar suit, or extended-size
               couture ensemble beyond XXXL directly with Sufiya&apos;s atelier team.
             </p>
+            <MakingTime/>
             <div className="mt-8 flex flex-wrap items-center gap-6">
               <button
                 type="button"

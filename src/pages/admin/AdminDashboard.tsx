@@ -1,14 +1,14 @@
 import {useActionDialog} from '../../components/ActionDialog';
 import {ProductManager} from './ProductManager';
-import {Plus} from 'lucide-react';
+import {Plus,Scissors} from 'lucide-react';
 import type {Product} from '../../lib/catalog';
 import './AdminDashboard.css';
 import {LayoutDashboard, ShoppingBag, Store, RefreshCw, ChevronDown, Package, MapPin, UserRound, Search} from 'lucide-react';
 import {useState,useEffect} from 'react';
 import {UserButton} from '@clerk/react';
-import {formatCAD,type OrderRecord} from '../../lib/catalog';
+import {formatCAD,type OrderRecord,type BespokeInquiryRecord} from '../../lib/catalog';
 
-type Summary = {products:Product[], orders:OrderRecord[], statistics:Record<string,number>};
+type Summary = {inquiries:BespokeInquiryRecord[],products:Product[], orders:OrderRecord[], statistics:Record<string,number>};
 
 async function request(url:string, method='GET', status?:string){
   const response=await fetch('/api/admin/'+url,{
@@ -26,7 +26,7 @@ async function request(url:string, method='GET', status?:string){
 
 export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
   const [data,setData]=useState<Summary>();
-  const [page,setPage]=useState<'overview'|'orders'|'products'>('overview');
+  const [page,setPage]=useState<'overview'|'orders'|'products'|'bespoke'>('overview');
   const [newProduct,setNewProduct]=useState(false);
   const overview=page==='overview';
   const [filter,setFilter]=useState('All');
@@ -69,13 +69,14 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
         <button aria-pressed={overview} onClick={()=>setPage('overview')}><LayoutDashboard size={18}/>Overview</button>
         <button aria-pressed={page==='orders'} onClick={()=>setPage('orders')}><ShoppingBag size={18}/>Orders</button>
         <button aria-pressed={page==='products'} onClick={()=>setPage('products')}><Package size={18}/>Manage products</button>
+        <button aria-pressed={page==='bespoke'} onClick={()=>setPage('bespoke')}><Scissors size={18}/>Bespoke</button>
         <button onClick={onVisitStore}><Store size={18}/>Visit store</button>
       </nav>
       <div className="owner"><UserButton/> Store owner</div>
     </aside>
     <section>
       <header>
-        <h1>{overview?'Dashboard':page==='products'?'Products':'Orders'}</h1>
+        <h1>{overview?'Dashboard':page==='products'?'Products':page==='bespoke'?'Bespoke requests':'Orders'}</h1>
         <div className="kb-top-actions">
           {page!=='products' && <button onClick={()=>setPage('products')}><Package size={16}/>Manage products</button>}
           <button className="kb-add" disabled={!data} onClick={()=>{setNewProduct(true);setPage('products')}}><Plus size={16}/>Add product</button>
@@ -94,7 +95,31 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
           </div>)}
       </div>}
       {overview && <p className="note">CAD order value excludes cancellations and historical INR orders. Payments are tracked separately.</p>}
-      {page==='products' ? data && <ProductManager key={String(newProduct)} products={data.products} reload={refresh}
+      {page==='bespoke' ? data && <div className="ledger">
+        <h2>Design briefs · {data.inquiries.length}</h2>
+        {!data.inquiries.length&&<p>No requests yet.</p>}
+        {data.inquiries.map(r=><details className="kb-order" key={r.id}>
+          <summary className="cursor-pointer">{r.fullName} · {r.garmentType} · {new Date(r.createdAt).toLocaleDateString('en-CA')}</summary>
+          <div className="grid sm:grid-cols-2 gap-6 py-5 text-sm break-words">
+            <div className="space-y-3">
+              <p>{r.email} · {r.phone}</p>
+              <p>{r.fabricPreference} · {r.preferredPalette}</p>
+              <p>{r.budgetRange}</p>
+              <p>Size · {r.sizeRequired||'Made to measure'}</p>
+              {r.measurements&&<dl className="grid grid-cols-2 gap-2">
+                {(['bust','waist','hip','shoulder','sleeve','length'] as const).map(k=>r.measurements?.[k]&&
+                  <div key={k} className="rounded-lg bg-[#f7f1e9] p-3"><dt className="capitalize">{k}</dt><dd>{r.measurements[k]} in</dd></div>)}
+              </dl>}
+              <p className="whitespace-pre-wrap">{r.notes}</p>
+              <small>{r.id}</small>
+            </div>
+            {r.hasPhoto&&<a target="_blank" rel="noreferrer" href={'/api/admin/inquiries/'+encodeURIComponent(r.id)+'/photo'}>
+              <img loading="lazy" className="rounded-xl max-h-96 object-contain" alt="Customer design reference" src={'/api/admin/inquiries/'+encodeURIComponent(r.id)+'/photo'}/>
+              View full image ↗
+            </a>}
+          </div>
+        </details>)}
+      </div> : page==='products' ? data && <ProductManager key={String(newProduct)} products={data.products} reload={refresh}
         openNew={newProduct} onDone={()=>setNewProduct(false)}/> :
       <div className="ledger">
       <div className="line"><h2>{overview?'Recent orders':'All orders'}</h2>

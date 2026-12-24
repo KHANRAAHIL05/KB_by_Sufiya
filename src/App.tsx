@@ -36,7 +36,6 @@ import {
   type CheckoutFormInput,
   type CustomMeasurements,
   type HeroMediaConfig,
-  type Occasion,
   type OrderRecord,
   type Product,
   type SortOption,
@@ -76,7 +75,6 @@ export default function App() {
   const [inquiries, setInquiries] = useState<BespokeInquiryRecord[]>([]);
   const [heroMedia, setHeroMedia] = useState<HeroMediaConfig>(DEFAULT_HERO_MEDIA);
 
-  const [selectedOccasion, setSelectedOccasion] = useState<Occasion | 'all'>('all');
   const [selectedMaxPrice, setSelectedMaxPrice] = useState<number | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -142,7 +140,6 @@ export default function App() {
   useEffect(() => {
     let active = true;
     fetchProducts({
-      occasion: selectedOccasion,
       maxPrice: selectedMaxPrice,
       search: debouncedSearch,
       sort: sortOption,
@@ -159,14 +156,13 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [selectedOccasion, selectedMaxPrice, debouncedSearch, sortOption]);
+  }, [selectedMaxPrice, debouncedSearch, sortOption]);
 
   const scrollToCatalog = useCallback(() => {
     catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
   const handleResetFilters = useCallback(() => {
-    setSelectedOccasion('all');
     setSelectedMaxPrice(null);
     setSearchInput('');
     setDebouncedSearch('');
@@ -268,7 +264,6 @@ export default function App() {
     const [allRes, filteredRes, bagRes] = await Promise.all([
       fetchProducts({}),
       fetchProducts({
-        occasion: selectedOccasion,
         maxPrice: selectedMaxPrice,
         search: debouncedSearch,
         sort: sortOption,
@@ -278,7 +273,7 @@ export default function App() {
     setAllProducts(allRes.products);
     setProducts(filteredRes.products);
     setBag(bagRes);
-  }, [selectedOccasion, selectedMaxPrice, debouncedSearch, sortOption]);
+  }, [selectedMaxPrice, debouncedSearch, sortOption]);
 
   const wishlistProducts = useMemo(
     () => allProducts.filter((p) => wishlistIds.includes(p.id)),
@@ -334,9 +329,7 @@ export default function App() {
 
           <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 lg:items-stretch">
             <CategorySidebar
-              selectedOccasion={selectedOccasion}
               selectedMaxPrice={selectedMaxPrice}
-              onSelectOccasion={setSelectedOccasion}
               onSelectMaxPrice={setSelectedMaxPrice}
               onResetFilters={handleResetFilters}
               mobileOpen={mobileSidebarOpen}
@@ -429,7 +422,7 @@ export default function App() {
                     No matching pieces found
                   </h3>
                   <p className="mt-2 text-xs text-[#6A5A4E]">
-                    Try adjusting your search, occasion, or price filter.
+                    Try adjusting your search or price filter.
                   </p>
                   <button
                     type="button"

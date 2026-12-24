@@ -145,7 +145,6 @@ export function ProductDetailModal({
         garmentType: `${product.name} (Extended Size)`,
         fabricPreference: product.fabric,
         preferredPalette: product.colorName,
-        eventDate: 'Flexible / Standard',
         budgetRange: formatCAD(product.price),
         sizeRequired: reqForm.sizeRequired.trim(),
         measurements: {
@@ -217,8 +216,6 @@ export function ProductDetailModal({
         <div className="flex flex-col p-6 md:p-8 lg:p-10 md:max-h-[90vh] md:overflow-y-auto">
           <div className="flex items-center gap-2 text-xs text-[#8B5A2B] tracking-[0.12em]">
             <span>{product.fabric}</span>
-            <span aria-hidden="true">·</span>
-            <span>{product.occasion}</span>
           </div>
 
           <h2 className="mt-2 font-display text-3xl lg:text-[2.1rem] leading-tight font-normal text-[#2E221B]">
@@ -609,7 +606,7 @@ export function ProductDetailModal({
                           type="text"
                           value={reqForm.notes ?? ''}
                           onChange={(e) => setReqForm((p) => ({ ...p, notes: e.target.value }))}
-                          placeholder="Preferred neckline, sleeve style, or occasion date..."
+                          placeholder="Preferred neckline, sleeve style or fit..."
                           className="w-full px-3 py-2 text-xs bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
                         />
                       </div>

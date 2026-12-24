@@ -40,7 +40,7 @@ export interface Product {
   name: string;
   department: DepartmentId;
   subcategory: string;
-  occasion: Occasion;
+  occasion?: Occasion;
   price: number;
   compareAtPrice?: number;
   image?: string;
@@ -127,13 +127,14 @@ export interface OrderRecord {
 }
 
 export interface BespokeInquiryInput {
+  designImage?: string;
   fullName: string;
   email: string;
   phone: string;
   garmentType: string;
   fabricPreference: string;
   preferredPalette: string;
-  eventDate: string;
+  eventDate?: string;
   budgetRange: string;
   sizeRequired?: string;
   measurements?: CustomMeasurements;
@@ -141,6 +142,7 @@ export interface BespokeInquiryInput {
 }
 
 export interface BespokeInquiryRecord extends BespokeInquiryInput {
+  hasPhoto?: boolean;
   id: string;
   createdAt: string;
   status: 'Consultation Scheduled' | 'Received';
@@ -192,7 +194,7 @@ export function filterAndSortProducts(
     if (occasion !== 'all' && product.occasion !== occasion) return false;
     if (maxPrice !== null && product.price > maxPrice) return false;
     if (search) {
-      const haystack = `${product.name} ${product.department} ${product.subcategory} ${product.fabric} ${product.craftsmanship} ${product.occasion} ${product.colorName}`.toLowerCase();
+      const haystack = `${product.name} ${product.department} ${product.subcategory} ${product.fabric} ${product.craftsmanship} ${product.colorName}`.toLowerCase();
       if (!haystack.includes(search)) return false;
     }
     return true;
@@ -282,14 +284,17 @@ export function validateBespokeForm(input: Partial<BespokeInquiryInput>): {
   const email = (input.email ?? '').trim();
   const phone = (input.phone ?? '').trim();
   const garmentType = (input.garmentType ?? '').trim();
-  const eventDate = (input.eventDate ?? '').trim();
   const notes = (input.notes ?? '').trim();
 
   if (fullName.length < 2) errors.fullName = 'Enter your full name.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email address.';
   if (phone.replace(/\D/g, '').length < 8) errors.phone = 'Enter a valid phone number.';
+  const m=input.measurements;
+  if(m && ([m.bust,m.waist,m.hip].some(v=>!v?.trim()) ||
+    [m.bust,m.waist,m.hip,m.shoulder,m.sleeve,m.length].some(v=>v && (!/^\d{1,3}(?:\.\d{1,2})?$/.test(v)||Number(v)<=0||Number(v)>200)))){
+    errors.measurements='Enter bust, waist and hips. Use positive inches up to 200 with at most two decimals.';
+  }
   if (!garmentType) errors.garmentType = 'Select a garment silhouette.';
-  if (!eventDate) errors.eventDate = 'Choose your approximate occasion date.';
   if (notes.length < 10) errors.notes = 'Share a few details about embroidery, fit, or measurements.';
 
   return {
@@ -405,7 +410,7 @@ export interface ProductInput {
   name: string;
   department: DepartmentId;
   subcategory: string;
-  occasion: Occasion;
+  occasion?: Occasion;
   price: number;
   compareAtPrice?: number;
   image?: string;
@@ -432,7 +437,7 @@ export function validateProductInput(input: Partial<ProductInput>): {
   if ((input.name ?? '').trim().length < 2) errors.name = 'Enter a product name.';
   if (!input.department || !validDepts.has(input.department)) errors.department = 'Choose a valid category.';
   if (!(input.subcategory ?? '').trim()) errors.subcategory = 'Enter a subcategory.';
-  if (!input.occasion || !validOccasions.has(input.occasion)) errors.occasion = 'Choose an occasion.';
+  if (input.occasion && !validOccasions.has(input.occasion)) errors.occasion = 'Choose an occasion.';
   if (!Number.isFinite(input.price) || (input.price ?? 0) <= 0) errors.price = 'Enter a valid price above 0.';
   if (!Number.isFinite(input.stockCount) || (input.stockCount ?? -1) < 0) {
     errors.stockCount = 'Stock count must be 0 (out of stock) or higher.';

@@ -132,7 +132,7 @@ test('validateBespokeForm requires core consultation details', () => {
     garmentType: 'Bridal Lehenga',
     fabricPreference: 'Silk Velvet',
     preferredPalette: 'Ivory Silk & Antique Bronze',
-    eventDate: '2027-02-14',
+    measurements: { bust:'36.5', waist:'30', hip:'40', length:'' },
     budgetRange: '₹75,000 – ₹1,25,000',
     notes: 'Looking for traditional zardozi arch motifs with a sheer double veil.',
   });
@@ -198,7 +198,6 @@ test('validateProductInput enforces required fields and allows stockCount 0 for 
     name: 'Saffron Wedding Suit',
     department: 'salwar-suits',
     subcategory: 'Festive Kurtas',
-    occasion: 'Bridal',
     price: 29500,
     stockCount: 0,
     fabric: 'Pure Organza & Silk',
@@ -219,3 +218,10 @@ test('validateProductInput enforces required fields and allows stockCount 0 for 
   assert.ok(invalid.errors.stockCount);
 });
 
+
+test('Bespoke measurements require positive values in inches when supplied',()=>{
+  for(const waist of ['','0','-2','35cm','999']){
+    const result=validateBespokeForm({measurements:{bust:'36',waist,hip:'38',length:''}});
+    assert.ok(result.errors.measurements);
+  }
+});
