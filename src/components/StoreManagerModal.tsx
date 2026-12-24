@@ -1,3 +1,4 @@
+import {useActionDialog,productAction} from './ActionDialog';
 import {
   Check,
   FileText,
@@ -66,6 +67,7 @@ export function StoreManagerModal({
   onCatalogChanged,
   onOpenHeroVideo,
 }: StoreManagerModalProps) {
+  const {ask,dialog}=useActionDialog();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [tab, setTab] = useState<'list' | 'form'>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -205,7 +207,7 @@ export function StoreManagerModal({
     setBusyId(product.id);
     setSubmitError('');
     try {
-      const raw=product.stockCount>0?'0':window.prompt('How many pieces are available?', '1');
+      const raw=await ask(productAction(product));
       if(raw===null)return;
       const nextStock=Number(raw);
       if(!Number.isInteger(nextStock)||nextStock<(product.stockCount>0?0:1))throw new Error('Enter a valid quantity.');
@@ -250,6 +252,7 @@ export function StoreManagerModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
+      {dialog}
       <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-[#FAF7F2] border border-[#2E221B]/15 shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-4 px-6 sm:px-8 pt-6 pb-4 border-b border-[#2E221B]/12 bg-[#F4EDE4]">

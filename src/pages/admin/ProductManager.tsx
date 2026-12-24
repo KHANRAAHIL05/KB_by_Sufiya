@@ -1,3 +1,4 @@
+import {useActionDialog,productAction} from '../../components/ActionDialog';
 import {useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ImagePlus, Pencil, Search, Trash2} from 'lucide-react';
@@ -9,6 +10,7 @@ export function ProductManager({products,reload,openNew,onDone}:{
   products:Product[]; reload:()=>Promise<void>; openNew:boolean;onDone:()=>void
 }){
   const [edit,setEdit]=useState<Product|'new'|null>(openNew?'new':null);
+  const {ask,dialog}=useActionDialog();
   const [busy,setBusy]=useState(false);
   const [query,setQuery]=useState('');
   const [status,setStatus]=useState('All');
@@ -18,8 +20,7 @@ export function ProductManager({products,reload,openNew,onDone}:{
     (status==='All'||(status==='Available')===(p.stockCount>0)));
   async function change(p:Product,remove=false){
     if(busy)return;
-    if(remove&&!confirm('Remove '+p.name+' from the store? Past orders will be kept.'))return;
-    const value=remove||p.stockCount>0?'0':prompt('Quantity available for '+p.name,'1');
+    const value=await ask(productAction(p,remove));
     if(value===null)return;
     const count=Number(value);
     if(!Number.isInteger(count)||(!remove&&!p.stockCount&&count<1)){
@@ -35,6 +36,7 @@ export function ProductManager({products,reload,openNew,onDone}:{
     finally{setBusy(false)}
   }
   return <div className="ledger kb-products">
+    {dialog}
     <div className="line">
       <h2>Catalog · {shown.length}</h2>
       <select aria-label="Filter products" value={status} onChange={e=>setStatus(e.target.value)}>

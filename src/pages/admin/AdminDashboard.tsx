@@ -1,3 +1,4 @@
+import {useActionDialog} from '../../components/ActionDialog';
 import {ProductManager} from './ProductManager';
 import {Plus} from 'lucide-react';
 import type {Product} from '../../lib/catalog';
@@ -30,6 +31,7 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
   const overview=page==='overview';
   const [filter,setFilter]=useState('All');
   const [query,setQuery]=useState('');
+  const {ask,dialog}=useActionDialog();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   async function refresh(){
@@ -43,7 +45,9 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
     const question=deleting ? 'Remove this cancelled order from the dashboard? Customer history will be retained.'
       : status==='Cancelled' ? 'Cancel this order? This cannot be undone and does not refund a payment.'
       : 'Change order status to '+status+'?';
-    if(!window.confirm(order.id+' — '+question))return;
+    if(await ask({title:deleting?'Remove order?':status==='Cancelled'?'Cancel order?':'Update order?',
+      item:order.customer.fullName,meta:order.id,detail:question,
+      danger:deleting||status==='Cancelled',action:deleting?'Remove order':status==='Cancelled'?'Cancel order':status==='Dispatched'?'Mark dispatched':'Start tailoring'})===null)return;
     setBusy(true);
     try {
       const path='orders/'+encodeURIComponent(order.id);
@@ -58,6 +62,7 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
     .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const control='cursor-pointer px-4 py-2 rounded border border-[#81583c] disabled:opacity-50';
   return <main className="atelier">
+    {dialog}
     <aside>
       <div className="brand">KB by Sufiya<small>Atelier management</small></div>
       <nav aria-label="Administration">
