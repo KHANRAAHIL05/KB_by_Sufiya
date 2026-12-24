@@ -1,3 +1,4 @@
+import {DesignBrief} from './DesignBrief';
 import {useActionDialog} from '../../components/ActionDialog';
 import {ProductManager} from './ProductManager';
 import {Plus,Scissors} from 'lucide-react';
@@ -114,33 +115,7 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
       {page==='bespoke' ? data && <div className="ledger">
         <h2>Design briefs · {data.inquiries.length}</h2>
         {!data.inquiries.length&&<p>No requests yet.</p>}
-        {data.inquiries.map(r=><details className="kb-order" key={r.id}>
-          <summary className="cursor-pointer">{r.fullName} · {r.garmentType} · {new Date(r.createdAt).toLocaleDateString('en-CA')}
-            <span className="kb-pill ml-2" data-status={r.status}>{r.status}</span>
-          </summary>
-          <div className="grid sm:grid-cols-2 gap-6 py-5 text-sm break-words">
-            <div className="space-y-3">
-              <p>{r.email} · {r.phone}</p>
-              <p>{r.fabricPreference} · {r.preferredPalette}</p>
-              <p>{r.budgetRange}</p>
-              <p>Size · {r.sizeRequired||'Made to measure'}</p>
-              {r.measurements&&<dl className="grid grid-cols-2 gap-2">
-                {(['bust','waist','hip','shoulder','sleeve','length'] as const).map(k=>r.measurements?.[k]&&
-                  <div key={k} className="rounded-lg bg-[#f7f1e9] p-3"><dt className="capitalize">{k}</dt><dd>{r.measurements[k]} in</dd></div>)}
-              </dl>}
-              <p className="whitespace-pre-wrap">{r.notes}</p>
-              <small>{r.id}</small>
-              <div>{r.status==='Cancelled'
-                ? <p className="text-[#903b30]">Cancelled {r.cancelledAt && new Date(r.cancelledAt).toLocaleDateString('en-CA')}</p>
-                : <button type="button" disabled={busy} className="kb-danger" onClick={()=>cancelBrief(r)}>Cancel request</button>}
-              </div>
-            </div>
-            {r.hasPhoto&&<a target="_blank" rel="noreferrer" href={'/api/admin/inquiries/'+encodeURIComponent(r.id)+'/photo'}>
-              <img loading="lazy" className="rounded-xl max-h-96 object-contain" alt="Customer design reference" src={'/api/admin/inquiries/'+encodeURIComponent(r.id)+'/photo'}/>
-              View full image ↗
-            </a>}
-          </div>
-        </details>)}
+        {data.inquiries.map(r=><DesignBrief key={r.id} brief={r} busy={busy} onCancel={()=>cancelBrief(r)}/>)}
       </div> : page==='products' ? data && <ProductManager key={String(newProduct)} products={data.products} reload={refresh}
         openNew={newProduct} onDone={()=>setNewProduct(false)}/> :
       <div className="ledger">
