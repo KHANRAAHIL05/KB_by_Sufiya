@@ -1,0 +1,36 @@
+.atelier{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100dvh;background:#faf7f2;color:#35251b;font:14px/1.5 var(--font-sans,Arial)}
+.atelier aside{display:flex;flex-direction:column;padding:40px 22px;background:#30231c;color:#fffaf2;position:sticky;top:0;height:100dvh}
+.atelier .brand,.atelier h1,.atelier h2{font:500 30px/1.15 var(--font-display,Georgia)}
+.atelier small{display:block;color:#e0bb91;text-transform:uppercase;letter-spacing:.21em;font:10px/2 var(--font-sans,Arial)}
+.atelier nav{margin:46px 0;display:grid;gap:8px}
+.atelier button,.atelier a,.atelier .owner{display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px;border-radius:8px}
+.atelier nav :is(button,a):hover,.atelier [aria-pressed=true]{background:#554034;color:white}
+.atelier [aria-pressed=true]{box-shadow:inset 3px 0 #e3bc88}
+.atelier .owner{margin-top:auto;border-top:1px solid #ffffff29}
+.atelier section{padding:36px clamp(20px,4vw,70px);max-width:1440px;width:100%;margin:auto;margin-top:0;min-width:0}
+.atelier header,.atelier .line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.atelier header{margin-bottom:24px}
+.atelier h1{font-size:40px}
+.atelier header button,.atelier select,.atelier input,.atelier .metrics>div,.atelier .ledger{border:1px solid #e7dcd0;background:#fff;border-radius:12px}
+.atelier .welcome{background:linear-gradient(115deg,#39291f,#765336);padding:28px 32px;border-radius:16px;color:#fffaf2;margin-bottom:20px}
+.atelier .welcome h2{font-size:38px;margin:6px 0}
+.atelier .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.atelier .metrics strong{display:block;font-size:clamp(18px,2vw,28px);margin-top:10px;overflow-wrap:anywhere}
+.atelier .note{font-size:12px;color:#705d4e;margin:14px 0 24px}
+.atelier .ledger{padding:24px}
+.atelier .ledger>p{padding:42px 0;text-align:center;color:#705d4e}
+.atelier select{padding:9px;max-width:100%}
+.atelier details{border-top:1px solid #e7dcd0;overflow-wrap:anywhere}
+.atelier [role=alert]{margin-bottom:16px}
+@media(max-width:850px){
+ .atelier{display:block}
+ .atelier aside{position:static;height:auto;display:grid;grid-template-columns:1fr auto;padding:16px}
+ .atelier nav{grid-column:1/-1;grid-row:2;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:3px}
+ .atelier nav>*{font-size:12px;padding:8px;gap:5px}
+ .atelier .brand{font-size:23px}
+ .atelier .owner{font-size:0;border:0;padding:0}
+ .atelier section{padding:20px 14px}
+ .atelier .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .atelier .metrics>div,.atelier .ledger{padding:14px}
+ .atelier h1{font-size:32px}
+}

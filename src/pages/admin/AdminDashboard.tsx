@@ -1,3 +1,5 @@
+import './AdminDashboard.css';
+import {LayoutDashboard, ShoppingBag, Store, RefreshCw} from 'lucide-react';
 import {useState,useEffect} from 'react';
 import {UserButton} from '@clerk/react';
 import {formatCAD,type OrderRecord} from '../../lib/catalog';
@@ -10,6 +12,9 @@ async function request(url:string, method='GET', status?:string){
     headers:{'Content-Type':'application/json'},
     body:status ? JSON.stringify({status}) : undefined
   });
+  if(!response.headers.get('content-type')?.includes('application/json')){
+    throw Error('Unexpected API response (HTTP '+response.status+'). Restart the app with npm run dev.');
+  }
   const result=await response.json();
   if(!response.ok) throw Error(result.error || 'Request failed');
   return result;
@@ -17,13 +22,15 @@ async function request(url:string, method='GET', status?:string){
 
 export default function AdminDashboard(){
   const [data,setData]=useState<Summary>();
+  const [overview,setOverview]=useState(true);
+  const [filter,setFilter]=useState('All');
   const [query,setQuery]=useState('');
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   async function refresh(){
     setError('');
     try { setData(await request('dashboard')); }
-    catch(e){ setError(String(e)); }
+    catch(e){ setError(e instanceof Error?e.message:'Cannot load orders.'); }
   }
   useEffect(()=>{void refresh()},[]);
   async function change(order:OrderRecord,status:OrderRecord['status']|'Delete'){
@@ -38,33 +45,50 @@ export default function AdminDashboard(){
       if(deleting)await request(path,'DELETE');
       else await request(path+'/status','PATCH',status);
       await refresh();
-    } catch(e){setError(String(e))}
+    } catch(e){setError(e instanceof Error?e.message:'Cannot load orders.')}
     finally{setBusy(false)}
   }
   const stats=data?.statistics;
-  const orders=data?.orders.filter(o=>[o.id,o.customer.fullName,o.customer.phone,o.customer.email,o.status]
+  const orders=data?.orders.filter(o=>filter==='All'||o.status===filter).filter(o=>[o.id,o.customer.fullName,o.customer.phone,o.customer.email,o.status]
     .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const control='cursor-pointer px-4 py-2 rounded border border-[#81583c] disabled:opacity-50';
-  return <main className="min-h-screen bg-[#faf6ef] text-[#34241b] pb-16">
-    <header className="flex gap-5 items-center p-5 bg-[#34241b] text-white">
-      <a href="/?store=1" className="mr-auto font-display text-xl">KB by Sufiya · Visit store</a>
-      <button onClick={refresh}>Refresh</button><UserButton/>
-    </header>
-    <section className="max-w-5xl mx-auto p-5">
-      <h1 className="font-display text-4xl my-8">Order management</h1>
+  return <main className="atelier">
+    <aside>
+      <div className="brand">KB by Sufiya<small>Atelier management</small></div>
+      <nav aria-label="Administration">
+        <button aria-pressed={overview} onClick={()=>setOverview(true)}><LayoutDashboard size={18}/>Overview</button>
+        <button aria-pressed={!overview} onClick={()=>setOverview(false)}><ShoppingBag size={18}/>Orders</button>
+        <a href="/?store=1"><Store size={18}/>Visit store</a>
+      </nav>
+      <div className="owner"><UserButton/> Store owner</div>
+    </aside>
+    <section>
+      <header>
+        <h1>{overview?'Dashboard':'Orders'}</h1>
+        <button onClick={refresh}><RefreshCw size={16}/> Refresh</button>
+      </header>
+      {overview && <div className="welcome"><small>KB by Sufiya</small><h2>Welcome back.</h2>
+        <p>{stats ? stats.pendingOrders+' orders awaiting dispatch' : 'Boutique overview'}</p></div>}
+      {!data && !error && <p role="status">Loading orders…</p>}
       {error && <p role="alert" className="p-3 bg-red-100">{error}</p>}
-      {stats && <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+      {overview && stats && <div className="metrics">
         {Object.entries({'Active & dispatched value':formatCAD(stats.totalOrderValue),'Orders':stats.totalOrders,
           'Pending':stats.pendingOrders,'Products':stats.totalProducts,'Out of stock':stats.outOfStock,'Inquiries':stats.totalInquiries})
           .map(([title,value])=><div key={title} className="p-5 rounded-xl bg-white">
             <p className="text-sm text-[#865d39]">{title}</p><strong className="text-xl">{value}</strong>
           </div>)}
       </div>}
-      <p className="text-xs my-3">Order value excludes cancellations and historical INR orders. Payment collection is separate.</p>
+      {overview && <p className="note">CAD order value excludes cancellations and historical INR orders. Payments are tracked separately.</p>}
+      <div className="ledger">
+      <div className="line"><h2>{overview?'Recent orders':'All orders'}</h2>
+        <select aria-label="Order status" value={filter} onChange={e=>setFilter(e.target.value)}>
+          {['All','Confirmed','In Atelier Tailoring','Dispatched','Cancelled'].map(v=><option key={v} value={v}>{v==='All'?'All statuses':v}</option>)}
+        </select>
+      </div>
       <input className="w-full p-4 my-4 border rounded" placeholder="Search order, customer or status" aria-label="Search orders"
         value={query} onChange={e=>setQuery(e.target.value)}/>
-      {orders?.length===0 && <p>No matching orders.</p>}
-      {orders?.map(o=><details key={o.id+o.createdAt} className="rounded-xl bg-white p-5 my-3 break-words">
+      {orders?.length===0 && <p>{data?.orders.length?'No matching orders.':'No orders yet.'}</p>}
+      {orders?.slice(0,overview?8:undefined).map(o=><details key={o.id+o.createdAt} className="rounded-xl bg-white p-5 my-3 break-words">
         <summary className="cursor-pointer">{o.customer.fullName} · {o.status} · {formatCAD(o.total,o.currency??'INR')} · {new Date(o.createdAt).toLocaleDateString('en-CA')}</summary>
         <p className="mt-4">{o.id}</p>
         <p>{o.customer.phone} · {o.customer.email}</p>
@@ -80,6 +104,8 @@ export default function AdminDashboard(){
           </>}
         </div>
       </details>)}
+      {overview && orders && orders.length>8 && <button onClick={()=>setOverview(false)}>See all orders →</button>}
+      </div>
     </section>
   </main>
 }

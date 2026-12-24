@@ -85,6 +85,14 @@ function createInitialStore(): PersistedStore {
   };
 }
 
+class CatalogSetupError extends Error {}
+
+// The bundled INR sample already has matching CAD prices in seedData.
+const sampleINR = new Map<string, number>([
+  ['kb-c-01',84500], ['kb-c-02',26800], ['kb-c-03',112000], ['kb-c-04',18900],
+  ['kb-c-05',34500], ['kb-c-06',21500], ['kb-c-07',16400], ['kb-c-08',42000],
+]);
+
 function readStore(): PersistedStore {
   try {
     if (!fs.existsSync(DATA_DIR)) {
@@ -95,13 +103,28 @@ function readStore(): PersistedStore {
       const legacy=path.join(DATA_DIR,'store.json');
       if(fs.existsSync(legacy)){
         const original=JSON.parse(fs.readFileSync(legacy,'utf8'));
-        if(original.catalogCurrency) throw Error('Check existing currency before importing');
-        const ratio=Number(process.env.INR_PER_CAD);
-        if(!Number.isFinite(ratio)||ratio<1||ratio>1000) throw Error('Set INR_PER_CAD in .env for the initial catalog import');
+        const currency = original.catalogCurrency ?? 'INR';
+        if (!['CAD','INR'].includes(currency) || !Array.isArray(original.products)) {
+          throw new CatalogSetupError('Check the catalog currency and product list in data/store.json.');
+        }
         Object.assign(seeded,original,{catalogCurrency:'CAD'});
-        for(const p of seeded.products){
-          p.price=Math.round(p.price*100/ratio)/100;
-          if(p.compareAtPrice)p.compareAtPrice=Math.round(p.compareAtPrice*100/ratio)/100;
+        if (currency === 'INR') {
+          const configured = process.env.INR_PER_CAD?.trim();
+          const ratio = Number(configured);
+          for (const p of seeded.products) {
+            const sample = SEED_PRODUCTS.find(item=>item.id===p.id);
+            if (!configured && sample && sampleINR.get(p.id)===p.price &&
+                (p.compareAtPrice ?? 0)===(p.id==='kb-c-01'?96000:0)) {
+              p.price=sample.price;
+              p.compareAtPrice=sample.compareAtPrice;
+              continue;
+            }
+            if (!Number.isFinite(ratio) || ratio<1 || ratio>1000) {
+              throw new CatalogSetupError('Custom INR prices require INR_PER_CAD in .env. Set your chosen number of rupees per Canadian dollar and restart Express.');
+            }
+            p.price=Math.round(p.price*100/ratio)/100;
+            if(p.compareAtPrice)p.compareAtPrice=Math.round(p.compareAtPrice*100/ratio)/100;
+          }
         }
       }
       writeStore(seeded);
@@ -1036,6 +1059,21 @@ async function startServer() {
     }
     res.status(201).json({ subscribed: true, message: 'Welcome to the KB by Sufiya private list.' });
   });
+
+  // Keep all API failures out of Vite's HTML fallback.
+  app.use('/api', (_req,res)=>{ res.status(404).json({error:'API route not found.'}); });
+  const apiError: express.ErrorRequestHandler = (err,_req,res,next)=>{
+    if (res.headersSent) return next(err);
+    if (err instanceof CatalogSetupError) {
+      res.status(503).json({error:err.message});
+      return;
+    }
+    const status=Number(err?.status);
+    console.error('API error',err?.code ?? err?.name);
+    res.status(Number.isInteger(status) && status>=400 && status<500 ? status : 500)
+       .json({error:'Request failed. Check the Express terminal and store data files.'});
+  };
+  app.use('/api',apiError);
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
