@@ -123,8 +123,8 @@ export default function App() {
       fetchProducts({}),
       fetchBag(),
       fetchWishlist(),
-      fetchOrders(),
-      fetchInquiries(),
+      fetchOrders().catch(()=>({orders:[]})),
+      fetchInquiries().catch(()=>({inquiries:[]})),
       fetchHeroMedia().catch(() => ({ heroMedia: DEFAULT_HERO_MEDIA })),
     ])
       .then(([catRes, prodRes, bagRes, wishRes, orderRes, inqRes, heroRes]) => {

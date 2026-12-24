@@ -30,9 +30,9 @@ const OCCASIONS: Array<Occasion | 'all'> = [
 
 const PRICE_TIERS: Array<{ label: string; value: number | null }> = [
   { label: 'All Prices', value: null },
-  { label: 'Under ₹25,000', value: 25000 },
-  { label: 'Under ₹50,000', value: 50000 },
-  { label: 'Under ₹1,00,000', value: 100000 },
+  { label: 'Under CAD 416.67', value: 416.67 },
+  { label: 'Under CAD 833.33', value: 833.33 },
+  { label: 'Under CAD 1666.67', value: 1666.67 },
 ];
 
 function SidebarContent({

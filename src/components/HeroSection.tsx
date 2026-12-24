@@ -1,3 +1,4 @@
+import {Owner} from '../Owner';
 import { ArrowRight, FileText, Film, Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { HeroMediaConfig } from '../lib/catalog';
@@ -82,7 +83,7 @@ export function HeroSection({
             </div>
 
             {/* Subtle owner controls shortcut + PDF Guide download */}
-            <div className="animate-royal-fade-delay-3 mt-12 pt-6 border-t border-[#2E221B]/12 flex flex-wrap items-center gap-6 text-[11px] tracking-[0.08em] text-[#6A5A4E]">
+<Owner>            <div className="animate-royal-fade-delay-3 mt-12 pt-6 border-t border-[#2E221B]/12 flex flex-wrap items-center gap-6 text-[11px] tracking-[0.08em] text-[#6A5A4E]">
               <button
                 type="button"
                 onClick={onOpenStoreManager}
@@ -99,6 +100,7 @@ export function HeroSection({
                 <span>Download Store Guide (PDF)</span>
               </a>
             </div>
+</Owner>
           </div>
         </div>
 
@@ -162,7 +164,7 @@ export function HeroSection({
                 )}
               </button>
             )}
-            <button
+<Owner>            <button
               type="button"
               onClick={onOpenVideoSettings}
               className="inline-flex items-center gap-2 px-3.5 py-2 text-[11px] tracking-[0.08em] border border-white/55 bg-[#2A1F19]/50 text-[#FAF7F2] hover:bg-[#2A1F19]/75 transition-colors cursor-pointer whitespace-nowrap"
@@ -170,6 +172,7 @@ export function HeroSection({
               <Film className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span>{showVideo ? 'Change Video' : 'Add Video BG'}</span>
             </button>
+</Owner>
           </div>
         </div>
       </div>
@@ -254,7 +257,7 @@ export function HeroSection({
               )}
             </button>
           )}
-          <button
+<Owner>          <button
             type="button"
             onClick={onOpenVideoSettings}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] tracking-[0.06em] border border-white/45 bg-[#2A1F19]/55 text-[#FAF7F2] cursor-pointer whitespace-nowrap"
@@ -262,6 +265,7 @@ export function HeroSection({
             <Film className="w-3.5 h-3.5" strokeWidth={1.6} />
             <span>{showVideo ? 'Video' : 'Add Video'}</span>
           </button>
+</Owner>
         </div>
       </div>
     </section>

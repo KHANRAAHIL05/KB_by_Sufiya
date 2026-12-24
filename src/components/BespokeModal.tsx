@@ -21,7 +21,7 @@ const INITIAL_FORM: BespokeInquiryInput = {
   fabricPreference: 'Pure Silk Velvet',
   preferredPalette: 'Ivory Silk & Antique Bronze',
   eventDate: '',
-  budgetRange: '₹35,000 – ₹75,000',
+  budgetRange: 'CAD 583.33 – CAD 1250.00',
   sizeRequired: '',
   notes: '',
 };
@@ -287,10 +287,10 @@ export function BespokeModal({
                     onChange={(e) => setForm((p) => ({ ...p, budgetRange: e.target.value }))}
                     className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
                   >
-                    <option>₹18,000 – ₹35,000</option>
-                    <option>₹35,000 – ₹75,000</option>
-                    <option>₹75,000 – ₹1,25,000</option>
-                    <option>₹1,25,000+</option>
+                    <option>CAD 300.00 – CAD 583.33</option>
+                    <option>CAD 583.33 – CAD 1250.00</option>
+                    <option>CAD 1250.00 – CAD 2083.33</option>
+                    <option>CAD 2083.33+</option>
                   </select>
                 </div>
               </div>

@@ -17,7 +17,7 @@ import {
   uploadProductImage,
 } from '../lib/api';
 import {
-  formatINR,
+  formatCAD,
   validateProductInput,
   type DepartmentId,
   type Occasion,
@@ -41,7 +41,7 @@ const EMPTY_FORM: ProductInput = {
   department: 'salwar-suits',
   subcategory: 'Banarasi Silk',
   occasion: 'Festive',
-  price: 22500,
+  price: 375,
   compareAtPrice: undefined,
   image: '',
   colorName: 'Warm Saffron & Ivory',
@@ -356,7 +356,7 @@ export function StoreManagerModal({
                           {product.name}
                         </p>
                         <p className="text-[11px] text-[#847366] truncate">
-                          {product.subcategory} · {formatINR(product.price)} ·{' '}
+                          {product.subcategory} · {formatCAD(product.price)} ·{' '}
                           <span className={isOos ? 'text-red-700 font-medium' : 'text-[#2E221B]'}>
                             {isOos ? 'Out of Stock' : `${product.stockCount} in stock`}
                           </span>
@@ -511,12 +511,12 @@ export function StoreManagerModal({
 
                 <div>
                   <label htmlFor="pm-price" className="block text-xs text-[#2E221B] font-medium mb-1">
-                    Price (INR) *
+                    Price (CAD) *
                   </label>
                   <input
                     id="pm-price"
                     type="number"
-                    min={1}
+                    min="0.01" step="0.01"
                     value={form.price}
                     onChange={(e) => setForm((p) => ({ ...p, price: Number(e.target.value) }))}
                     className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none tabular-nums"
