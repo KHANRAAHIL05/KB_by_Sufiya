@@ -175,7 +175,7 @@ export async function uploadHeroVideo(file: File): Promise<{ heroMedia: HeroMedi
     headers: {
       'x-client-session': getClientSessionId(),
       'Content-Type': mimeType,
-      'x-file-name': file.name.slice(0, 120),
+      'x-file-name-encoded': encodeURIComponent(Array.from(file.name).slice(0, 255).join('')),
     },
     body: file,
   });
@@ -222,7 +222,6 @@ export async function uploadProductImage(file: File): Promise<{ imageUrl: string
     headers: {
       'x-client-session': getClientSessionId(),
       'Content-Type': mimeType,
-      'x-file-name': file.name.slice(0, 120),
     },
     body: file,
   });

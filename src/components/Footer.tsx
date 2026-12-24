@@ -1,15 +1,14 @@
 import {Owner} from '../Owner';
 import { useState, type FormEvent } from 'react';
 import { subscribeNewsletter } from '../lib/api';
-import type { DepartmentId } from '../lib/catalog';
 
 interface FooterProps {
-  onSelectCategory: (cat: DepartmentId | 'all') => void;
+  onShop: () => void;
   onOpenBespoke: () => void;
   onOpenStoreManager: () => void;
 }
 
-export function Footer({ onSelectCategory, onOpenBespoke, onOpenStoreManager }: FooterProps) {
+export function Footer({ onShop, onOpenBespoke, onOpenStoreManager }: FooterProps) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -53,37 +52,10 @@ export function Footer({ onSelectCategory, onOpenBespoke, onOpenStoreManager }: 
               <li>
                 <button
                   type="button"
-                  onClick={() => onSelectCategory('lehengas')}
+                  onClick={onShop}
                   className="hover:text-[#2E221B] cursor-pointer"
                 >
-                  Bridal Lehengas
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onSelectCategory('salwar-suits')}
-                  className="hover:text-[#2E221B] cursor-pointer"
-                >
-                  Salwar Suits
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onSelectCategory('palazzo-sets')}
-                  className="hover:text-[#2E221B] cursor-pointer"
-                >
-                  Palazzo Sets
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onSelectCategory('anarkalis')}
-                  className="hover:text-[#2E221B] cursor-pointer"
-                >
-                  Anarkali Gowns
+                  Shop all designs
                 </button>
               </li>
               <li>

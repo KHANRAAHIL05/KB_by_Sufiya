@@ -393,7 +393,15 @@ async function startServer() {
     }),
     (req, res) => {
       const contentType = String(req.header('content-type') || '');
-      const rawName = sanitizeText(req.header('x-file-name'), 120);
+      const encodedName = req.header('x-file-name-encoded');
+      let rawName: string;
+      try {
+        const label = encodedName ? decodeURIComponent(encodedName) : req.header('x-file-name');
+        rawName = sanitizeText(label, 255).replace(/[\x00-\x1f\x7f]/g, '');
+      } catch {
+        res.status(400).json({error:'Invalid video filename encoding.'});
+        return;
+      }
       const ext = resolveVideoExtension(contentType, rawName);
       if (!ext) {
         res.status(400).json({ error: 'Only MP4, WebM, and MOV video files are supported.' });

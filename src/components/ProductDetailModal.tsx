@@ -216,7 +216,7 @@ export function ProductDetailModal({
         {/* Right Purchase Module */}
         <div className="flex flex-col p-6 md:p-8 lg:p-10 md:max-h-[90vh] md:overflow-y-auto">
           <div className="flex items-center gap-2 text-xs text-[#8B5A2B] tracking-[0.12em]">
-            <span>{product.subcategory}</span>
+            <span>{product.fabric}</span>
             <span aria-hidden="true">·</span>
             <span>{product.occasion}</span>
           </div>

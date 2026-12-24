@@ -4,7 +4,6 @@ import { BagDrawer } from './components/BagDrawer';
 import { BespokeAtelierSection } from './components/BespokeAtelierSection';
 import { BespokeModal } from './components/BespokeModal';
 import { CategorySidebar } from './components/CategorySidebar';
-import { FeaturedDepartments } from './components/FeaturedDepartments';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -18,7 +17,6 @@ import {
   addItemToBag,
   createOrder,
   fetchBag,
-  fetchCategories,
   fetchHeroMedia,
   fetchInquiries,
   fetchOrders,
@@ -29,7 +27,6 @@ import {
   toggleWishlistItem,
   updateBagQuantity,
   updateHeroMedia,
-  type CategoryWithCounts,
 } from './lib/api';
 import {
   FREE_SHIPPING_THRESHOLD,
@@ -38,7 +35,6 @@ import {
   type BespokeInquiryRecord,
   type CheckoutFormInput,
   type CustomMeasurements,
-  type DepartmentId,
   type HeroMediaConfig,
   type Occasion,
   type OrderRecord,
@@ -72,8 +68,6 @@ const DEFAULT_HERO_MEDIA: HeroMediaConfig = {
 export default function App() {
   const catalogSectionRef = useRef<HTMLElement | null>(null);
 
-  const [departments, setDepartments] = useState<CategoryWithCounts[]>([]);
-  const [totalCatalogCount, setTotalCatalogCount] = useState(0);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [bag, setBag] = useState<BagSummary>(EMPTY_BAG);
@@ -82,8 +76,6 @@ export default function App() {
   const [inquiries, setInquiries] = useState<BespokeInquiryRecord[]>([]);
   const [heroMedia, setHeroMedia] = useState<HeroMediaConfig>(DEFAULT_HERO_MEDIA);
 
-  const [selectedCategory, setSelectedCategory] = useState<DepartmentId | 'all'>('all');
-  const [selectedSubcategory, setSelectedSubcategory] = useState('');
   const [selectedOccasion, setSelectedOccasion] = useState<Occasion | 'all'>('all');
   const [selectedMaxPrice, setSelectedMaxPrice] = useState<number | null>(null);
   const [searchInput, setSearchInput] = useState('');
@@ -119,7 +111,6 @@ export default function App() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetchCategories(),
       fetchProducts({}),
       fetchBag(),
       fetchWishlist(),
@@ -127,10 +118,8 @@ export default function App() {
       fetchInquiries().catch(()=>({inquiries:[]})),
       fetchHeroMedia().catch(() => ({ heroMedia: DEFAULT_HERO_MEDIA })),
     ])
-      .then(([catRes, prodRes, bagRes, wishRes, orderRes, inqRes, heroRes]) => {
+      .then(([prodRes, bagRes, wishRes, orderRes, inqRes, heroRes]) => {
         if (!active) return;
-        setDepartments(catRes.categories);
-        setTotalCatalogCount(catRes.totalCount);
         setAllProducts(prodRes.products);
         setProducts(prodRes.products);
         setBag(bagRes);
@@ -153,8 +142,6 @@ export default function App() {
   useEffect(() => {
     let active = true;
     fetchProducts({
-      category: selectedCategory,
-      subcategory: selectedSubcategory,
       occasion: selectedOccasion,
       maxPrice: selectedMaxPrice,
       search: debouncedSearch,
@@ -172,32 +159,13 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [selectedCategory, selectedSubcategory, selectedOccasion, selectedMaxPrice, debouncedSearch, sortOption]);
+  }, [selectedOccasion, selectedMaxPrice, debouncedSearch, sortOption]);
 
   const scrollToCatalog = useCallback(() => {
     catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  const handleSelectCategory = useCallback(
-    (category: DepartmentId | 'all', shouldScroll = false) => {
-      setSelectedCategory(category);
-      setSelectedSubcategory('');
-      if (shouldScroll) scrollToCatalog();
-    },
-    [scrollToCatalog],
-  );
-
-  const handleSelectSubcategory = useCallback(
-    (department: DepartmentId, sub: string) => {
-      setSelectedCategory(department);
-      setSelectedSubcategory(sub);
-    },
-    [],
-  );
-
   const handleResetFilters = useCallback(() => {
-    setSelectedCategory('all');
-    setSelectedSubcategory('');
     setSelectedOccasion('all');
     setSelectedMaxPrice(null);
     setSearchInput('');
@@ -297,12 +265,9 @@ export default function App() {
   );
 
   const handleRefreshCatalog = useCallback(async () => {
-    const [catRes, allRes, filteredRes, bagRes] = await Promise.all([
-      fetchCategories(),
+    const [allRes, filteredRes, bagRes] = await Promise.all([
       fetchProducts({}),
       fetchProducts({
-        category: selectedCategory,
-        subcategory: selectedSubcategory,
         occasion: selectedOccasion,
         maxPrice: selectedMaxPrice,
         search: debouncedSearch,
@@ -310,23 +275,16 @@ export default function App() {
       }),
       fetchBag(),
     ]);
-    setDepartments(catRes.categories);
-    setTotalCatalogCount(catRes.totalCount);
     setAllProducts(allRes.products);
     setProducts(filteredRes.products);
     setBag(bagRes);
-  }, [selectedCategory, selectedSubcategory, selectedOccasion, selectedMaxPrice, debouncedSearch, sortOption]);
+  }, [selectedOccasion, selectedMaxPrice, debouncedSearch, sortOption]);
 
   const wishlistProducts = useMemo(
     () => allProducts.filter((p) => wishlistIds.includes(p.id)),
     [allProducts, wishlistIds],
   );
 
-  const activeDepartmentHeading = useMemo(() => {
-    if (selectedSubcategory) return selectedSubcategory;
-    if (selectedCategory === 'all') return 'All Designs';
-    return departments.find((d) => d.id === selectedCategory)?.name ?? 'Collection';
-  }, [selectedCategory, selectedSubcategory, departments]);
 
   const activeNav: 'home' | 'bespoke' = bespokeOpen ? 'bespoke' : 'home';
 
@@ -339,7 +297,7 @@ export default function App() {
           handleResetFilters();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        onSelectCollections={() => handleSelectCategory('all', true)}
+        onSelectCollections={scrollToCatalog}
         onOpenBespoke={() => setBespokeOpen(true)}
         onOpenBag={() => setBagOpen(true)}
         onOpenMobileMenu={() => setMobileSidebarOpen(true)}
@@ -356,18 +314,13 @@ export default function App() {
           onOpenStoreManager={() => setStoreManagerOpen(true)}
         />
 
-        <FeaturedDepartments
-          departments={departments}
-          onSelectDepartment={(deptId) => handleSelectCategory(deptId, true)}
-        />
 
         <section
           ref={catalogSectionRef}
           id="catalog"
           aria-labelledby="catalog-heading"
-          className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pb-16 md:pb-24 scroll-mt-20"
+          className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-12 pb-16 md:pb-24 scroll-mt-20"
         >
-          {/* Mobile Horizontal Category Rail */}
           <div className="lg:hidden -mx-4 px-4 mb-5 flex items-center gap-2 overflow-x-auto pb-2">
             <button
               type="button"
@@ -377,43 +330,12 @@ export default function App() {
               <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.7} />
               <span>Filters</span>
             </button>
-            <button
-              type="button"
-              onClick={() => handleSelectCategory('all')}
-              className={`px-3.5 py-2 text-xs border whitespace-nowrap shrink-0 transition-colors ${
-                selectedCategory === 'all'
-                  ? 'bg-[#2E221B] text-[#FAF7F2] border-[#2E221B] font-medium'
-                  : 'bg-white text-[#6A5A4E] border-[#2E221B]/15'
-              }`}
-            >
-              All ({totalCatalogCount})
-            </button>
-            {departments.map((dept) => (
-              <button
-                key={dept.id}
-                type="button"
-                onClick={() => handleSelectCategory(dept.id)}
-                className={`px-3.5 py-2 text-xs border whitespace-nowrap shrink-0 transition-colors ${
-                  selectedCategory === dept.id
-                    ? 'bg-[#2E221B] text-[#FAF7F2] border-[#2E221B] font-medium'
-                    : 'bg-white text-[#6A5A4E] border-[#2E221B]/15'
-                }`}
-              >
-                {dept.name} ({dept.count})
-              </button>
-            ))}
           </div>
 
           <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 lg:items-stretch">
             <CategorySidebar
-              departments={departments}
-              totalCount={totalCatalogCount}
-              selectedCategory={selectedCategory}
-              selectedSubcategory={selectedSubcategory}
               selectedOccasion={selectedOccasion}
               selectedMaxPrice={selectedMaxPrice}
-              onSelectCategory={(cat) => handleSelectCategory(cat)}
-              onSelectSubcategory={handleSelectSubcategory}
               onSelectOccasion={setSelectedOccasion}
               onSelectMaxPrice={setSelectedMaxPrice}
               onResetFilters={handleResetFilters}
@@ -425,14 +347,14 @@ export default function App() {
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-[#2E221B]/12">
                 <div>
                   <p className="text-xs tracking-[0.18em] text-[#8B5A2B] mb-1.5">
-                    {selectedCategory === 'all' ? 'KB by Sufiya Archive' : `Collection · ${activeDepartmentHeading}`}
+                    KB by Sufiya
                   </p>
                   <div className="flex items-baseline gap-3">
                     <h2
                       id="catalog-heading"
                       className="font-display text-3xl md:text-[2.4rem] font-normal leading-none text-[#2E221B]"
                     >
-                      {activeDepartmentHeading}
+                      All Designs
                     </h2>
                     <span className="text-xs text-[#847366] tabular-nums">
                       {products.length} piece{products.length === 1 ? '' : 's'}
@@ -507,7 +429,7 @@ export default function App() {
                     No matching pieces found
                   </h3>
                   <p className="mt-2 text-xs text-[#6A5A4E]">
-                    Try adjusting your collection, occasion, or price filter.
+                    Try adjusting your search, occasion, or price filter.
                   </p>
                   <button
                     type="button"
@@ -545,7 +467,7 @@ export default function App() {
       </main>
 
       <Footer
-        onSelectCategory={(cat) => handleSelectCategory(cat, true)}
+        onShop={() => {handleResetFilters();scrollToCatalog()}}
         onOpenBespoke={() => setBespokeOpen(true)}
         onOpenStoreManager={() => setStoreManagerOpen(true)}
       />
@@ -556,7 +478,7 @@ export default function App() {
             ? 'bespoke'
             : wishlistOpen
             ? 'wishlist'
-            : mobileSidebarOpen || selectedCategory !== 'all'
+            : mobileSidebarOpen
             ? 'catalog'
             : 'home'
         }
@@ -565,7 +487,7 @@ export default function App() {
           handleResetFilters();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        onOpenCategories={() => setMobileSidebarOpen(true)}
+        onOpenCategories={scrollToCatalog}
         onOpenBespoke={() => setBespokeOpen(true)}
         onOpenWishlist={() => setWishlistOpen(true)}
       />

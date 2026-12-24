@@ -91,9 +91,9 @@ export function ProductCard({
       {/* Minimal unboxed editorial caption beneath frame */}
       <div className="pt-3.5 flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2 text-[11px] text-[#847366]">
-          <span className="truncate">{product.subcategory}</span>
-          <span className="shrink-0">
-            {outOfStock ? 'Restocking / Custom Order' : 'S–XXXL · Custom'}
+          <span className="truncate">{product.fabric}</span>
+          <span className="text-right">
+            {outOfStock ? 'Restocking / Custom Order' : product.sizes.join(" · ")}
           </span>
         </div>
 
