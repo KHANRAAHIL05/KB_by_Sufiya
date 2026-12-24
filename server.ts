@@ -1,4 +1,4 @@
-import {installCatalog} from './server/catalogStore';
+import {installCatalog,migrateCatalog} from './server/catalogStore';
 import 'dotenv/config';
 import {clerkMiddleware,getAuth} from '@clerk/express';
 import {installAccess} from './server/access';
@@ -901,7 +901,14 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
+if(process.argv.includes('--migrate-catalog')){
+  migrateCatalog(()=>readStore().products).catch(error=>{
+    const reason=error.code==='ENOENT' ? 'Missing file: '+path.basename(error.path || '') :
+      String(error.message).replace(/postgres(?:ql)?:\/\/\S+/gi,'[redacted]');
+    console.error('Catalog migration failed',error.code??'',reason);
+    process.exitCode=1;
+  });
+}else startServer().catch((err) => {
   console.error('Failed to start server:', err);
   process.exit(1);
 });

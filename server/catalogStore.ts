@@ -132,6 +132,19 @@ function productFrom(body:any,old?:Product):Product{
   return p;
 }
 
+export async function migrateCatalog(source:()=>Product[]){
+  try{
+    const info=await pool.query("SELECT to_regclass('shop.products') AS products");
+    if(!info.rows[0].products) throw Error('Missing shop.products. Check DATABASE_URL and the original shop schema.');
+    await initialize(source);
+    const result=await pool.query(`SELECT
+      (SELECT count(*) FROM shop.products WHERE NOT archived AND currency='CAD') AS active_products,
+      (SELECT count(*) FROM shop.catalog_media) AS stored_photos,
+      (SELECT count(*) FROM shop.catalog_imports WHERE version='v1') AS import_complete`);
+    console.table(result.rows);
+  }finally{await pool.end()}
+}
+
 export function installCatalog(app:Express,source:()=>Product[]){
   let ready:Promise<void>|undefined;
   const handle=(handler:RequestHandler):RequestHandler=>(req,res,next)=>{
