@@ -6,8 +6,35 @@ import App from './App';
 import {OwnerContext} from './Owner';
 import './index.css';
 
+function LoadingScreen(){
+ const [slow,setSlow]=useState(false);
+ useEffect(()=>{
+   const timer=window.setTimeout(()=>setSlow(true),10000);
+   return ()=>window.clearTimeout(timer);
+ },[]);
+ return <main className="kb-opening">
+   <div role="status">
+     <h1>KB by Sufiya</h1>
+     <div className="kb-progress" aria-hidden="true"/>
+     {slow && <><p>Connecting is taking longer than expected.</p>
+       <button onClick={()=>location.reload()}>Try again</button></>}
+   </div>
+ </main>;
+}
+
 function Store(){
  const {isLoaded,userId}=useAuth();
+ const [path,setPath]=useState(location.pathname);
+ useEffect(()=>{
+   const onBack=()=>setPath(location.pathname);
+   window.addEventListener('popstate',onBack);
+   return ()=>window.removeEventListener('popstate',onBack);
+ },[]);
+ function navigate(to:'/admin'|'/?store=1'){
+   history.pushState(null,'',to);
+   setPath(location.pathname);
+   window.scrollTo(0,0);
+ }
  const [owner,setOwner]=useState('');
  const [error,setError]=useState('');
  useEffect(()=>{
@@ -19,12 +46,15 @@ function Store(){
      if(data.userId!==userId) setError(data.error||'Session unavailable. Refresh to retry.');
      else if(data.role==='admin'){
        setOwner(userId);
-       if(location.pathname==='/' && new URLSearchParams(location.search).get('store')!=='1') location.replace('/admin');
+       if(location.pathname==='/' && new URLSearchParams(location.search).get('store')!=='1') {
+         history.replaceState(null,'','/admin');
+         setPath('/admin');
+       }
      } else if(location.pathname==='/admin')setError('Owner access required.');
    }).catch(()=>{if(active)setError('Account unavailable. Refresh to retry.')});
    return ()=>{active=false};
  },[userId]);
- if(!isLoaded)return <p>Opening KB by Sufiya…</p>;
+ if(!isLoaded)return <LoadingScreen/>;
  const register=location.pathname==='/sign-up';
  if(!userId && (register||location.pathname==='/sign-in')) return (
    <main style={{minHeight:'100dvh',display:'grid',placeItems:'center',alignContent:'center',gap:22,padding:'36px 8px',background:'#f6efe5',color:'#35241c'}}>
@@ -33,14 +63,14 @@ function Store(){
      <SignIn routing="hash" signUpUrl="/sign-up" forceRedirectUrl="/"/>}
     <a href="/">← Continue browsing</a>
    </main>);
- if(location.pathname==='/admin'){
-   if(!userId)return <a href="/sign-in">Sign in</a>;
-   if(error)return <p>{error} <a href="/">Return to store</a></p>;
-   return owner===userId?<AdminDashboard key={userId}/>:<p>Checking owner access…</p>;
+ if(path==='/admin'){
+   if(!userId)return <main className="kb-opening"><a href="/sign-in">Sign in to manage your store</a></main>;
+   if(error)return <main className="kb-opening"><div>{error}<br/><a href="/?store=1">Return to store</a></div></main>;
+   return owner===userId?<AdminDashboard key={userId} onVisitStore={()=>navigate('/?store=1')}/>:<LoadingScreen/>;
  }
  return <OwnerContext.Provider value={!!userId && owner===userId}>
    {error && <p role="alert" style={{position:'fixed',top:80,zIndex:90,background:'white'}}>{error}</p>}
-   {userId && owner===userId && <a className="fixed bottom-20 right-5 z-50 bg-black text-white p-3" href="/admin">Dashboard</a>}
+   {userId && owner===userId && <button className="kb-return" onClick={()=>navigate('/admin')}>← Dashboard</button>}
    <App key={userId||'guest'}/>
  </OwnerContext.Provider>;
 }

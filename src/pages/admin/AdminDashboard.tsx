@@ -1,5 +1,5 @@
 import './AdminDashboard.css';
-import {LayoutDashboard, ShoppingBag, Store, RefreshCw} from 'lucide-react';
+import {LayoutDashboard, ShoppingBag, Store, RefreshCw, ChevronDown, Package, MapPin, UserRound, Search} from 'lucide-react';
 import {useState,useEffect} from 'react';
 import {UserButton} from '@clerk/react';
 import {formatCAD,type OrderRecord} from '../../lib/catalog';
@@ -20,7 +20,7 @@ async function request(url:string, method='GET', status?:string){
   return result;
 }
 
-export default function AdminDashboard(){
+export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
   const [data,setData]=useState<Summary>();
   const [overview,setOverview]=useState(true);
   const [filter,setFilter]=useState('All');
@@ -49,7 +49,7 @@ export default function AdminDashboard(){
     finally{setBusy(false)}
   }
   const stats=data?.statistics;
-  const orders=data?.orders.filter(o=>filter==='All'||o.status===filter).filter(o=>[o.id,o.customer.fullName,o.customer.phone,o.customer.email,o.status]
+  const orders=data?.orders.filter(o=>filter==='All'||o.status===filter).filter(o=>[o.id,o.customer.fullName,o.customer.phone,o.customer.email,o.customer.phone,o.status]
     .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const control='cursor-pointer px-4 py-2 rounded border border-[#81583c] disabled:opacity-50';
   return <main className="atelier">
@@ -58,7 +58,7 @@ export default function AdminDashboard(){
       <nav aria-label="Administration">
         <button aria-pressed={overview} onClick={()=>setOverview(true)}><LayoutDashboard size={18}/>Overview</button>
         <button aria-pressed={!overview} onClick={()=>setOverview(false)}><ShoppingBag size={18}/>Orders</button>
-        <a href="/?store=1"><Store size={18}/>Visit store</a>
+        <button onClick={onVisitStore}><Store size={18}/>Visit store</button>
       </nav>
       <div className="owner"><UserButton/> Store owner</div>
     </aside>
@@ -85,22 +85,48 @@ export default function AdminDashboard(){
           {['All','Confirmed','In Atelier Tailoring','Dispatched','Cancelled'].map(v=><option key={v} value={v}>{v==='All'?'All statuses':v}</option>)}
         </select>
       </div>
-      <input className="w-full p-4 my-4 border rounded" placeholder="Search order, customer or status" aria-label="Search orders"
-        value={query} onChange={e=>setQuery(e.target.value)}/>
+      <label className="kb-search"><Search size={18}/><input type="search" placeholder="Search order, customer or status" aria-label="Search orders"
+        value={query} onChange={e=>setQuery(e.target.value)}/></label>
       {orders?.length===0 && <p>{data?.orders.length?'No matching orders.':'No orders yet.'}</p>}
-      {orders?.slice(0,overview?8:undefined).map(o=><details key={o.id+o.createdAt} className="rounded-xl bg-white p-5 my-3 break-words">
-        <summary className="cursor-pointer">{o.customer.fullName} · {o.status} · {formatCAD(o.total,o.currency??'INR')} · {new Date(o.createdAt).toLocaleDateString('en-CA')}</summary>
-        <p className="mt-4">{o.id}</p>
-        <p>{o.customer.phone} · {o.customer.email}</p>
-        <p>{o.customer.address}, {o.customer.city} {o.customer.postalCode}</p>
-        {o.items.map((i,k)=><p key={k}>{i.quantity} × {i.name} ({i.size}) · {formatCAD(i.unitPrice*i.quantity,o.currency??'INR')}</p>)}
-        <p>Shipping {formatCAD(o.shippingFee,o.currency??'INR')} · {o.customer.paymentMethod}</p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {o.status==='Cancelled' ? <button className={control} disabled={busy} onClick={()=>change(o,'Delete')}>Delete from dashboard</button>
+      {orders?.slice(0,overview?8:undefined).map(o=><details key={o.id+o.createdAt} className="kb-order">
+        <summary>
+          <span className="kb-person">
+            <span className="kb-initial">{o.customer.fullName.trim().slice(0,1).toUpperCase()}</span>
+            <span><strong>{o.customer.fullName}</strong>
+              <span className="kb-caption">{o.id.slice(0,11)} · {new Date(o.createdAt).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'})}</span>
+            </span>
+          </span>
+          <span className="kb-pill" data-status={o.status}>{o.status}</span>
+          <strong className="kb-money">{formatCAD(o.total,o.currency??'INR')}</strong>
+          <ChevronDown className="kb-toggle" size={18}/>
+        </summary>
+        <div className="kb-detail">
+          <div className="kb-contact">
+            <div><h3><UserRound size={16}/>Customer</h3>
+              <a href={'tel:'+o.customer.phone}>{o.customer.phone}</a>
+              <a href={'mailto:'+o.customer.email}>{o.customer.email}</a>
+            </div>
+            <div><h3><MapPin size={16}/>Delivery</h3>
+              <p>{o.customer.address}</p><p>{o.customer.city}, {o.customer.postalCode}</p>
+            </div>
+            <div><h3>Order reference</h3><code>{o.id}</code></div>
+          </div>
+          <div className="kb-pieces">
+            <h3><Package size={16}/>Order items ({o.items.reduce((n,i)=>n+i.quantity,0)})</h3>
+            {o.items.map((i,k)=><div className="kb-piece" key={k}>
+              <div><strong>{i.name}</strong><span className="kb-caption">Size {i.size} · Qty {i.quantity}</span></div>
+              <span>{formatCAD(i.unitPrice*i.quantity,o.currency??'INR')}</span>
+            </div>)}
+            <div className="kb-piece"><span>Shipping</span><span>{formatCAD(o.shippingFee,o.currency??'INR')}</span></div>
+            <div className="kb-piece"><div><strong>Total</strong><span className="kb-caption">{o.customer.paymentMethod}</span></div><strong>{formatCAD(o.total,o.currency??'INR')}</strong></div>
+          </div>
+        </div>
+        <div className="kb-actions">
+          {o.status==='Cancelled' ? <button className='kb-danger' disabled={busy} onClick={()=>change(o,'Delete')}>Delete from dashboard</button>
           : o.status!=='Dispatched' && <>
             {o.status==='Confirmed' && <button className={control} disabled={busy} onClick={()=>change(o,'In Atelier Tailoring')}>Start tailoring</button>}
-            <button className={control} disabled={busy} onClick={()=>change(o,'Dispatched')}>Mark dispatched</button>
-            <button className={control+' text-red-800'} disabled={busy} onClick={()=>change(o,'Cancelled')}>Cancel order</button>
+            <button className='kb-primary' disabled={busy} onClick={()=>change(o,'Dispatched')}>Mark dispatched</button>
+            <button className='kb-danger' disabled={busy} onClick={()=>change(o,'Cancelled')}>Cancel order</button>
           </>}
         </div>
       </details>)}
