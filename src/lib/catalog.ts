@@ -103,7 +103,12 @@ export interface CheckoutFormInput {
 export interface OrderRecord {
   id: string;
   createdAt: string;
-  status: 'Confirmed' | 'In Atelier Tailoring' | 'Dispatched';
+  currency?: 'CAD' | 'INR';
+  archivedAt?: string;
+  archivedBy?: string;
+  cancelledAt?: string;
+  cancelledBy?: string;
+  status: 'Confirmed' | 'In Atelier Tailoring' | 'Dispatched' | 'Cancelled';
   customer: CheckoutFormInput;
   items: Array<{
     productId: string;
@@ -163,16 +168,11 @@ export interface HeroMediaConfig {
   updatedAt: string;
 }
 
-export const FREE_SHIPPING_THRESHOLD = 15000;
-export const STANDARD_SHIPPING_FEE = 450;
+export const FREE_SHIPPING_THRESHOLD = 250;
+export const STANDARD_SHIPPING_FEE = 7.5;
 
-export function formatINR(amount: number): string {
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(safe);
+export function formatCAD(amount:number, currency:'CAD'|'INR'='CAD'){
+  return new Intl.NumberFormat('en-CA',{style:'currency',currency,currencyDisplay:'code'}).format(amount);
 }
 
 export function filterAndSortProducts(
@@ -224,15 +224,16 @@ export function calculateBagTotals(
     const qty = Math.max(0, Math.floor(item.quantity));
     const unit = Math.max(0, Number(item.price) || 0);
     itemCount += qty;
-    subtotal += unit * qty;
+    subtotal += Math.round(unit * 100) * qty;
   }
 
+  subtotal /= 100;
   const shippingFee = subtotal === 0 || subtotal >= freeThreshold ? 0 : flatShipping;
   return {
     itemCount,
     subtotal,
     shippingFee,
-    total: subtotal + shippingFee,
+    total: (Math.round(subtotal*100)+Math.round(shippingFee*100))/100,
   };
 }
 

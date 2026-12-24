@@ -1,7 +1,7 @@
 import { Check, CheckCircle2, Heart, Ruler, ShoppingBag, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  formatINR,
+  formatCAD,
   SIZE_CHART,
   validateCustomSizeRequest,
   type BespokeInquiryInput,
@@ -146,7 +146,7 @@ export function ProductDetailModal({
         fabricPreference: product.fabric,
         preferredPalette: product.colorName,
         eventDate: 'Flexible / Standard',
-        budgetRange: formatINR(product.price),
+        budgetRange: formatCAD(product.price),
         sizeRequired: reqForm.sizeRequired.trim(),
         measurements: {
           sizeRequired: reqForm.sizeRequired.trim(),
@@ -227,11 +227,11 @@ export function ProductDetailModal({
 
           <div className="mt-4 flex items-baseline gap-3">
             <span className="text-2xl font-medium text-[#2E221B] tabular-nums">
-              {formatINR(product.price)}
+              {formatCAD(product.price)}
             </span>
             {product.compareAtPrice && product.compareAtPrice > product.price && (
               <span className="text-sm text-[#847366] line-through tabular-nums">
-                {formatINR(product.compareAtPrice)}
+                {formatCAD(product.compareAtPrice)}
               </span>
             )}
             <span className="text-xs text-[#847366]">Incl. taxes</span>

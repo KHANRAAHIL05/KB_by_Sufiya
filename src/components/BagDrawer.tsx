@@ -1,7 +1,7 @@
 import { ArrowLeft, CheckCircle2, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  formatINR,
+  formatCAD,
   validateCheckoutForm,
   type BagSummary,
   type CheckoutFormInput,
@@ -181,7 +181,7 @@ export function BagDrawer({
                 <div className="space-y-5">
                   <p className="text-xs text-[#6A5A4E] pb-3 border-b border-[#2E221B]/10">
                     {remainingForFree > 0
-                      ? `Add ${formatINR(remainingForFree)} more for complimentary insured shipping.`
+                      ? `Add ${formatCAD(remainingForFree)} more for complimentary insured shipping.`
                       : 'Complimentary insured shipping unlocked for this order.'}
                   </p>
 
@@ -261,7 +261,7 @@ export function BagDrawer({
                           </div>
 
                           <span className="text-sm font-medium text-[#2E221B] tabular-nums">
-                            {formatINR(item.product.price * item.quantity)}
+                            {formatCAD(item.product.price * item.quantity)}
                           </span>
                         </div>
                       </div>
@@ -434,7 +434,7 @@ export function BagDrawer({
                       </p>
                     </div>
                     <span className="text-[#2E221B] tabular-nums">
-                      {formatINR(item.unitPrice * item.quantity)}
+                      {formatCAD(item.unitPrice * item.quantity)}
                     </span>
                   </div>
                 ))}
@@ -447,7 +447,7 @@ export function BagDrawer({
                 </div>
                 <div className="flex justify-between text-sm font-medium text-[#2E221B] pt-2 border-t border-[#2E221B]/14">
                   <span>Total</span>
-                  <span className="text-[#8B5A2B] tabular-nums">{formatINR(latestOrder.total)}</span>
+                  <span className="text-[#8B5A2B] tabular-nums">{formatCAD(latestOrder.total)}</span>
                 </div>
               </div>
 
@@ -478,14 +478,14 @@ export function BagDrawer({
                   </p>
                   <div className="flex items-center justify-between pt-2 border-t border-[#2E221B]/10 text-xs">
                     <span className="text-[#847366]">
-                      {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                      {new Date(order.createdAt).toLocaleDateString('en-CA', {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
                       })}
                     </span>
                     <span className="text-[#2E221B] font-medium tabular-nums">
-                      {formatINR(order.total)}
+                      {formatCAD(order.total,order.currency ?? 'INR')}
                     </span>
                   </div>
                 </div>
@@ -499,17 +499,17 @@ export function BagDrawer({
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-[#6A5A4E]">
                 <span>Subtotal</span>
-                <span className="tabular-nums">{formatINR(bag.subtotal)}</span>
+                <span className="tabular-nums">{formatCAD(bag.subtotal)}</span>
               </div>
               <div className="flex justify-between text-[#6A5A4E]">
                 <span>Shipping</span>
                 <span className="tabular-nums">
-                  {bag.shippingFee === 0 ? 'Complimentary' : formatINR(bag.shippingFee)}
+                  {bag.shippingFee === 0 ? 'Complimentary' : formatCAD(bag.shippingFee)}
                 </span>
               </div>
               <div className="flex justify-between text-sm font-medium text-[#2E221B] pt-2 border-t border-[#2E221B]/12">
                 <span>Total</span>
-                <span className="text-[#2E221B] tabular-nums">{formatINR(bag.total)}</span>
+                <span className="text-[#2E221B] tabular-nums">{formatCAD(bag.total)}</span>
               </div>
             </div>
 
@@ -528,7 +528,7 @@ export function BagDrawer({
                 disabled={submitting}
                 className="w-full py-3.5 text-sm font-medium tracking-[0.06em] text-[#FAF7F2] bg-[#2E221B] hover:bg-[#47342A] disabled:opacity-60 transition-colors cursor-pointer"
               >
-                {submitting ? 'Confirming Order...' : `Place Order · ${formatINR(bag.total)}`}
+                {submitting ? 'Confirming Order...' : `Place Order · ${formatCAD(bag.total)}`}
               </button>
             )}
           </div>

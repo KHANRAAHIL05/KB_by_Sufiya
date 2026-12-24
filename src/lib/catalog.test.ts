@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   calculateBagTotals,
   filterAndSortProducts,
-  formatINR,
+  formatCAD,
   FREE_SHIPPING_THRESHOLD,
   getSubcategoriesForDepartment,
   SIZE_CHART,
@@ -60,20 +60,20 @@ test('calculateBagTotals applies free shipping threshold accurately', () => {
   assert.equal(empty.shippingFee, 0);
   assert.equal(empty.total, 0);
 
-  const below = calculateBagTotals([{ price: 6850, quantity: 1 }]);
-  assert.equal(below.subtotal, 6850);
+  const below = calculateBagTotals([{ price: 10, quantity: 1 }]);
+  assert.equal(below.subtotal, 10);
   assert.equal(below.shippingFee, STANDARD_SHIPPING_FEE);
-  assert.equal(below.total, 6850 + STANDARD_SHIPPING_FEE);
+  assert.equal(below.total, 10 + STANDARD_SHIPPING_FEE);
 
   const above = calculateBagTotals([{ price: FREE_SHIPPING_THRESHOLD, quantity: 1 }]);
   assert.equal(above.shippingFee, 0);
   assert.equal(above.total, FREE_SHIPPING_THRESHOLD);
 });
 
-test('formatINR formats Indian currency without decimals', () => {
-  const formatted = formatINR(84500);
+test('formatCAD formats CAD with cents', () => {
+  const formatted = formatCAD(84500);
   assert.ok(formatted.includes('84,500'));
-  assert.ok(formatted.includes('₹'));
+  assert.ok(formatted.includes('CAD'));
 });
 
 test('getSubcategoriesForDepartment returns scoped or full list', () => {

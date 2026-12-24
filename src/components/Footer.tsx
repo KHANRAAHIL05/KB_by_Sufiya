@@ -1,3 +1,4 @@
+import {Owner} from '../Owner';
 import { useState, type FormEvent } from 'react';
 import { subscribeNewsletter } from '../lib/api';
 import type { DepartmentId } from '../lib/catalog';
@@ -94,7 +95,7 @@ export function Footer({ onSelectCategory, onOpenBespoke, onOpenStoreManager }: 
                   Bespoke &amp; Above-XXXL Requests
                 </button>
               </li>
-              <li>
+<Owner>              <li>
                 <button
                   type="button"
                   onClick={onOpenStoreManager}
@@ -112,6 +113,7 @@ export function Footer({ onSelectCategory, onOpenBespoke, onOpenStoreManager }: 
                   Download Store Guide (PDF)
                 </a>
               </li>
+</Owner>
             </ul>
           </div>
 
@@ -155,7 +157,7 @@ export function Footer({ onSelectCategory, onOpenBespoke, onOpenStoreManager }: 
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#847366]">
           <p>© {new Date().getFullYear()} KB by Sufiya. All rights reserved.</p>
-          <p>Complimentary insured shipping on orders over ₹15,000</p>
+          <p>Complimentary insured shipping on orders over CAD 250.00</p>
         </div>
       </div>
     </footer>

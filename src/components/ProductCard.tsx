@@ -1,6 +1,6 @@
 import { Heart, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
-import { formatINR, type Product } from '../lib/catalog';
+import { formatCAD, type Product } from '../lib/catalog';
 import { AtelierPlate } from './AtelierPlate';
 
 interface ProductCardProps {
@@ -107,11 +107,11 @@ export function ProductCard({
 
         <div className="flex items-baseline gap-2.5">
           <span className="text-sm font-medium text-[#2E221B] tabular-nums">
-            {formatINR(product.price)}
+            {formatCAD(product.price)}
           </span>
           {product.compareAtPrice && product.compareAtPrice > product.price && (
             <span className="text-xs text-[#847366] line-through tabular-nums">
-              {formatINR(product.compareAtPrice)}
+              {formatCAD(product.compareAtPrice)}
             </span>
           )}
         </div>

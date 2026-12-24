@@ -1,3 +1,5 @@
+import {Show,UserButton} from '@clerk/react';
+import {Owner} from '../Owner';
 import { Film, Menu, Settings2, ShoppingBag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -74,7 +76,9 @@ export function Header({
         </nav>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <button
+<Show when="signed-out"><a href="/sign-in" className="text-xs whitespace-nowrap">Sign in</a></Show>
+          <Show when="signed-in"><UserButton/></Show>
+          <Owner>          <button
             type="button"
             onClick={onOpenStoreManager}
             aria-label="Manage products, stock, and PDF guide"
@@ -94,6 +98,7 @@ export function Header({
             <Film className="w-3.5 h-3.5" strokeWidth={1.6} />
             <span>Hero Video</span>
           </button>
+</Owner>
           <button
             type="button"
             onClick={onOpenBag}

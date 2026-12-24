@@ -1,6 +1,6 @@
 import { Heart, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useEffect } from 'react';
-import { formatINR, type Product } from '../lib/catalog';
+import { formatCAD, type Product } from '../lib/catalog';
 import { AtelierPlate } from './AtelierPlate';
 
 interface WishlistDrawerProps {
@@ -107,7 +107,7 @@ export function WishlistDrawer({
                       </button>
                     </div>
                     <p className="mt-1 text-xs text-[#8B5A2B] tabular-nums">
-                      {formatINR(product.price)}
+                      {formatCAD(product.price)}
                     </p>
                     <button
                       type="button"

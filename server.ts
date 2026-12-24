@@ -1,3 +1,6 @@
+import 'dotenv/config';
+import {clerkMiddleware,getAuth} from '@clerk/express';
+import {installAccess} from './server/access';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,8 +31,8 @@ import { DEPARTMENTS, SEED_PRODUCTS } from './src/lib/seedData';
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
-const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
-const GUIDE_PDF_PATH = path.resolve(process.cwd(), 'public', 'guides', 'KB-by-Sufiya-Store-Management-Guide.pdf');
+const STORE_PATH = path.resolve(DATA_DIR, 'store-cad.json');
+const GUIDE_PDF_PATH = path.resolve(process.cwd(), 'private', 'guides', 'KB-by-Sufiya-Store-Management-Guide.pdf');
 const MAX_VIDEO_BYTES = 45 * 1024 * 1024; // 45 MB limit
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB limit
 
@@ -60,6 +63,7 @@ interface RawBagLine {
 }
 
 interface PersistedStore {
+  catalogCurrency: 'CAD';
   products: Product[];
   bags: Record<string, RawBagLine[]>;
   wishlists: Record<string, string[]>;
@@ -71,7 +75,7 @@ interface PersistedStore {
 
 function createInitialStore(): PersistedStore {
   return {
-    products: SEED_PRODUCTS,
+    catalogCurrency:'CAD', products: SEED_PRODUCTS,
     bags: {},
     wishlists: {},
     orders: {},
@@ -88,11 +92,24 @@ function readStore(): PersistedStore {
     }
     if (!fs.existsSync(STORE_PATH)) {
       const seeded = createInitialStore();
+      const legacy=path.join(DATA_DIR,'store.json');
+      if(fs.existsSync(legacy)){
+        const original=JSON.parse(fs.readFileSync(legacy,'utf8'));
+        if(original.catalogCurrency) throw Error('Check existing currency before importing');
+        const ratio=Number(process.env.INR_PER_CAD);
+        if(!Number.isFinite(ratio)||ratio<1||ratio>1000) throw Error('Set INR_PER_CAD in .env for the initial catalog import');
+        Object.assign(seeded,original,{catalogCurrency:'CAD'});
+        for(const p of seeded.products){
+          p.price=Math.round(p.price*100/ratio)/100;
+          if(p.compareAtPrice)p.compareAtPrice=Math.round(p.compareAtPrice*100/ratio)/100;
+        }
+      }
       writeStore(seeded);
       return seeded;
     }
     const raw = fs.readFileSync(STORE_PATH, 'utf8');
     const parsed = JSON.parse(raw) as Partial<PersistedStore>;
+    if(parsed.catalogCurrency!=='CAD') throw new Error('Expected migrated CAD catalog');
     const existingHero =
       parsed.heroMedia && typeof parsed.heroMedia === 'object'
         ? { ...DEFAULT_HERO_MEDIA, ...parsed.heroMedia }
@@ -118,6 +135,7 @@ function readStore(): PersistedStore {
       parsed.products.some((p) => !p.sizes?.includes('XXXL'));
 
     const store: PersistedStore = {
+      catalogCurrency:'CAD',
       products: hasLegacyProducts ? SEED_PRODUCTS : (parsed.products as Product[]),
       bags: parsed.bags && typeof parsed.bags === 'object' ? parsed.bags : {},
       wishlists: parsed.wishlists && typeof parsed.wishlists === 'object' ? parsed.wishlists : {},
@@ -131,9 +149,7 @@ function readStore(): PersistedStore {
       writeStore(store);
     }
     return store;
-  } catch {
-    return createInitialStore();
-  }
+  } catch(error) { throw error; }
 }
 
 function writeStore(store: PersistedStore): void {
@@ -192,6 +208,9 @@ function hydrateBag(store: PersistedStore, sessionId: string) {
   };
 }
 
+function getAccountId(req: express.Request) {
+  return 'account:' + getAuth(req).userId;
+}
 function getSessionId(req: express.Request): string {
   return sanitizeSessionId(req.header('x-client-session'));
 }
@@ -214,6 +233,8 @@ function resolveVideoExtension(contentType: string, rawFilename: string): '.mp4'
 
 async function startServer() {
   const app = express();
+  app.use(clerkMiddleware({authorizedParties:[process.env.FRONTEND_URL || 'http://localhost:3000']}));
+  installAccess(app);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
 
@@ -221,6 +242,62 @@ async function startServer() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
+  });
+
+  
+  // Owner routes inherit installAccess(app)'s requireAdmin guard.
+  app.use(['/api/orders','/api/admin'], (_req,res,next)=>{
+    res.set('Cache-Control','private, no-store');
+    next();
+  });
+
+  app.delete('/api/admin/orders/:id', (req,res)=>{
+    const store=readStore();
+    const matches=Object.values(store.orders).flat().filter(o=>o.id===req.params.id);
+    if(!matches.length) return res.status(404).json({error:'Order not found.'});
+    const order=matches[0];
+    if(matches.length!==1 || order.status!=='Cancelled' || order.archivedAt)
+      return res.status(409).json({error:'Only a unique cancelled order can be deleted.'});
+    order.archivedAt=new Date().toISOString();
+    order.archivedBy=getAuth(req).userId ?? undefined;
+    writeStore(store);
+    res.json({success:true});
+  });
+
+  app.get('/api/admin/dashboard', (_req,res)=>{
+    const store=readStore();
+    const orders = Object.values(store.orders).flat().filter(order=>!order.archivedAt).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+    const totalOrderValue = orders.reduce((cents,order)=>
+      order.currency==='CAD' && order.status!=='Cancelled'
+        ? cents+Math.round(order.total*100) : cents,0)/100;
+    res.json({orders, statistics:{
+      totalOrders:orders.length,totalOrderValue,
+      pendingOrders:orders.filter(order=>order.status !== 'Dispatched' && order.status !== 'Cancelled').length,
+      totalProducts:store.products.length,
+      outOfStock:store.products.filter(p=>p.stockCount===0).length,
+      totalInquiries:Object.values(store.inquiries).flat().length
+    }});
+  });
+  app.patch('/api/admin/orders/:id/status',(req,res)=>{
+    const store=readStore();
+    const status=req.body?.status;
+    const allowedStatuses = ['Cancelled','Confirmed','In Atelier Tailoring','Dispatched'];
+    if(!allowedStatuses.includes(status)) return res.status(400).json({error:'Unknown status.'});
+    const matches=Object.values(store.orders).flat().filter(o=>o.id===req.params.id);
+    if(!matches.length) return res.status(404).json({error:'Order not found.'});
+    if(matches.length!==1) return res.status(409).json({error:'Duplicate order reference.'});
+    const order=matches[0];
+    if (order.archivedAt || order.status==='Cancelled' || order.status==='Dispatched') {
+      return res.status(409).json({error:'This order is closed.'});
+    }
+    if(order.status==='In Atelier Tailoring' && status==='Confirmed') return res.status(409).json({error:'Tailoring has already started.'});
+    if(status==='Cancelled'){
+      order.cancelledAt=new Date().toISOString();
+      order.cancelledBy=getAuth(req).userId ?? undefined;
+    }
+    order.status = status;
+    writeStore(store);
+    res.json({order});
   });
 
   app.get('/api/health', (_req, res) => {
@@ -565,8 +642,8 @@ async function startServer() {
       department: input.department,
       subcategory: input.subcategory,
       occasion: input.occasion,
-      price: Math.round(input.price),
-      compareAtPrice: input.compareAtPrice && input.compareAtPrice > input.price ? Math.round(input.compareAtPrice) : undefined,
+      price: (Math.round(input.price*100)/100),
+      compareAtPrice: input.compareAtPrice && input.compareAtPrice > input.price ? (Math.round(input.compareAtPrice*100)/100) : undefined,
       image: input.image,
       motif,
       colorName: input.colorName,
@@ -628,7 +705,7 @@ async function startServer() {
           : existing.occasion,
       price:
         typeof req.body?.price === 'number' && Number.isFinite(req.body.price) && req.body.price > 0
-          ? Math.round(req.body.price)
+          ? (Math.round(req.body.price*100)/100)
           : existing.price,
       image: nextImage,
       colorName:
@@ -810,14 +887,14 @@ async function startServer() {
   // Orders API (authoritative server-side price & total calculation)
   app.get('/api/orders', (req, res) => {
     const store = readStore();
-    const sessionId = getSessionId(req);
+    const sessionId = getAccountId(req);
     res.json({ orders: store.orders[sessionId] ?? [] });
   });
 
   app.post('/api/orders', (req, res) => {
     const store = readStore();
-    const sessionId = getSessionId(req);
-    const bag = hydrateBag(store, sessionId);
+    const sessionId = getAccountId(req);
+    const bag = hydrateBag(store, getSessionId(req));
 
     if (bag.items.length === 0) {
       res.status(400).json({ error: 'Your shopping bag is empty.' });
@@ -848,9 +925,10 @@ async function startServer() {
     }
 
     const hasCustom = bag.items.some((item) => item.size === 'Custom');
-    const orderNumber = `KB-${crypto.randomInt(1000, 9999)}`;
+    const orderNumber = `KB-${crypto.randomUUID()}`;
 
     const order: OrderRecord = {
+      currency: 'CAD',
       id: orderNumber,
       createdAt: new Date().toISOString(),
       status: hasCustom ? 'In Atelier Tailoring' : 'Confirmed',
@@ -873,23 +951,23 @@ async function startServer() {
 
     const sessionOrders = store.orders[sessionId] ?? [];
     sessionOrders.unshift(order);
-    store.orders[sessionId] = sessionOrders.slice(0, 25);
-    store.bags[sessionId] = [];
+    store.orders[sessionId] = sessionOrders;
+    store.bags[getSessionId(req)] = [];
     writeStore(store);
 
-    res.status(201).json({ order, bag: hydrateBag(store, sessionId) });
+    res.status(201).json({ order, bag: hydrateBag(store, getSessionId(req)) });
   });
 
   // Bespoke & Custom Extended-Size Inquiries API
   app.get('/api/inquiries', (req, res) => {
     const store = readStore();
-    const sessionId = getSessionId(req);
+    const sessionId = getAccountId(req);
     res.json({ inquiries: store.inquiries[sessionId] ?? [] });
   });
 
   app.post('/api/inquiries', (req, res) => {
     const store = readStore();
-    const sessionId = getSessionId(req);
+    const sessionId = getAccountId(req);
 
     const rawMeasurements =
       req.body?.measurements && typeof req.body.measurements === 'object'
@@ -931,7 +1009,7 @@ async function startServer() {
 
     const inquiry: BespokeInquiryRecord = {
       ...payload,
-      id: `AT-${crypto.randomInt(1000, 9999)}`,
+      id: `AT-${crypto.randomUUID()}`,
       createdAt: new Date().toISOString(),
       status: 'Consultation Scheduled',
     };
@@ -962,7 +1040,7 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/data/**','**/private/**','**/*.pdf']} },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -974,7 +1052,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, '127.0.0.1', () => {
     console.log(`KB by Sufiya server running on http://localhost:${PORT}`);
   });
 }
