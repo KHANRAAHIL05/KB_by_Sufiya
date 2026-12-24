@@ -72,7 +72,7 @@ export function FeaturedDepartments({
               <ArrowUpRight
                 className="w-4 h-4 mt-1 shrink-0 text-[#8B5A2B] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 strokeWidth={1.6}
-              /> : <span className="absolute inset-0 grid place-items-center font-display text-2xl text-[#896748]">KB by Sufiya</span>}
+              />
             </div>
             <p className="mt-1 text-[11px] text-[#847366] tabular-nums">
               {dept.count} piece{dept.count === 1 ? '' : 's'} · S–XXXL &amp; Custom
