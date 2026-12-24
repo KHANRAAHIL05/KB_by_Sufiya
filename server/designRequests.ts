@@ -38,3 +38,13 @@ export async function designPhoto(id:string,account?:string){
     (account?' AND account=$2':''),account?[id,account]:[id]);
   return result.rows[0]?.photo as Buffer|undefined;
 }
+
+export async function cancelDesign(id:string){
+  await setup();
+  const result=await pool.query(`
+    UPDATE shop.design_requests
+    SET brief=brief || jsonb_build_object('status','Cancelled'::text,'cancelledAt',now())
+    WHERE id=$1 AND brief->>'status' IN ('Received','Consultation Scheduled')
+    RETURNING id`,[id]);
+  return Boolean(result.rowCount);
+}

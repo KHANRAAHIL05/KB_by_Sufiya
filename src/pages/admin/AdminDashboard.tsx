@@ -57,6 +57,22 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
     } catch(e){setError(e instanceof Error?e.message:'Cannot load orders.')}
     finally{setBusy(false)}
   }
+  async function cancelBrief(r:BespokeInquiryRecord){
+    if(busy||r.status==='Cancelled')return;
+    const answer=await ask({
+      title:'Cancel bespoke request?',item:r.fullName,meta:r.garmentType+' · '+r.id,
+      detail:'The customer will see Cancelled in Saved Requests. This keeps the design and measurements on file. It cannot be undone and does not issue a refund.',
+      danger:true,action:'Cancel request',cancel:'Keep request'
+    });
+    if(answer===null)return;
+    setBusy(true);
+    setError('');
+    try{
+      await request('inquiries/'+encodeURIComponent(r.id)+'/cancel','PATCH');
+      await refresh();
+    }catch(e){setError(e instanceof Error?e.message:'Could not cancel this request.')}
+    finally{setBusy(false)}
+  }
   const stats=data?.statistics;
   const orders=data?.orders.filter(o=>filter==='All'||o.status===filter).filter(o=>[o.id,o.customer.fullName,o.customer.phone,o.customer.email,o.customer.phone,o.status]
     .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
@@ -99,7 +115,9 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
         <h2>Design briefs · {data.inquiries.length}</h2>
         {!data.inquiries.length&&<p>No requests yet.</p>}
         {data.inquiries.map(r=><details className="kb-order" key={r.id}>
-          <summary className="cursor-pointer">{r.fullName} · {r.garmentType} · {new Date(r.createdAt).toLocaleDateString('en-CA')}</summary>
+          <summary className="cursor-pointer">{r.fullName} · {r.garmentType} · {new Date(r.createdAt).toLocaleDateString('en-CA')}
+            <span className="kb-pill ml-2" data-status={r.status}>{r.status}</span>
+          </summary>
           <div className="grid sm:grid-cols-2 gap-6 py-5 text-sm break-words">
             <div className="space-y-3">
               <p>{r.email} · {r.phone}</p>
@@ -112,6 +130,10 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
               </dl>}
               <p className="whitespace-pre-wrap">{r.notes}</p>
               <small>{r.id}</small>
+              <div>{r.status==='Cancelled'
+                ? <p className="text-[#903b30]">Cancelled {r.cancelledAt && new Date(r.cancelledAt).toLocaleDateString('en-CA')}</p>
+                : <button type="button" disabled={busy} className="kb-danger" onClick={()=>cancelBrief(r)}>Cancel request</button>}
+              </div>
             </div>
             {r.hasPhoto&&<a target="_blank" rel="noreferrer" href={'/api/admin/inquiries/'+encodeURIComponent(r.id)+'/photo'}>
               <img loading="lazy" className="rounded-xl max-h-96 object-contain" alt="Customer design reference" src={'/api/admin/inquiries/'+encodeURIComponent(r.id)+'/photo'}/>

@@ -1,4 +1,4 @@
-import {decodeDesign,saveDesign,listDesigns,designPhoto} from './server/designRequests';
+import {cancelDesign,decodeDesign,saveDesign,listDesigns,designPhoto} from './server/designRequests';
 import {installCatalog,migrateCatalog} from './server/catalogStore';
 import 'dotenv/config';
 import {clerkMiddleware,getAuth} from '@clerk/express';
@@ -801,6 +801,24 @@ async function startServer() {
   });
 
   // Bespoke & Custom Extended-Size Inquiries API
+  app.patch('/api/admin/inquiries/:id/cancel',async(req,res,next)=>{
+    try{
+      const id=req.params.id;
+      if(!await cancelDesign(id)){
+        const store=readStore();
+        const legacy=Object.values(store.inquiries).flat().find(r=>r.id===id);
+        if(!legacy || !['Received','Consultation Scheduled'].includes(legacy.status)){
+          res.status(409).json({error:'This request is no longer available for cancellation. Refresh the dashboard.'});
+          return;
+        }
+        legacy.status='Cancelled';
+        legacy.cancelledAt=new Date().toISOString();
+        writeStore(store);
+      }
+      res.json({id,status:'Cancelled'});
+    }catch(error){next(error)}
+  });
+
   app.get('/api/inquiries', async (req,res)=>{
     const account=getAccountId(req);
     try{

@@ -145,7 +145,8 @@ export interface BespokeInquiryRecord extends BespokeInquiryInput {
   hasPhoto?: boolean;
   id: string;
   createdAt: string;
-  status: 'Consultation Scheduled' | 'Received';
+  status: 'Consultation Scheduled' | 'Received' | 'Cancelled';
+  cancelledAt?: string;
 }
 
 export interface FilterCriteria {
