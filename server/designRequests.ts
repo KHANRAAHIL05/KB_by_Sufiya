@@ -1,5 +1,5 @@
-import {pool} from './config/database';
-import type {BespokeInquiryRecord} from '../src/lib/catalog';
+import {pool} from './config/database.js';
+import type {BespokeInquiryRecord} from '../src/lib/catalog.js';
 
 let ready:Promise<unknown>|undefined;
 function setup(){

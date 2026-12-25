@@ -85,8 +85,10 @@ function Store(){
  </OwnerContext.Provider>;
 }
 const key=(import.meta as ImportMeta & {env:Record<string,string>}).env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
-if(!key)throw Error('Missing Clerk publishable key');
+
 createRoot(document.getElementById('root')!).render(
- <ClerkProvider publishableKey={key} afterSignOutUrl="/" appearance={{variables:{colorPrimary:'#67432c',colorBackground:'#fffcf7'}}}>
+ !key ? <main className="kb-opening"><div><h1>KB by Sufiya</h1>
+   <p>Store setup is incomplete. Please try again later.</p>
+ </div></main> : <ClerkProvider publishableKey={key} afterSignOutUrl="/" appearance={{variables:{colorPrimary:'#67432c',colorBackground:'#fffcf7'}}}>
   <Store/>
  </ClerkProvider>);

@@ -1,4 +1,4 @@
-import { STANDARD_SIZES, type DepartmentMeta, type Product } from './catalog';
+import { STANDARD_SIZES, type DepartmentMeta, type Product } from './catalog.js';
 
 const PRODUCT_SIZES = [...STANDARD_SIZES];
 

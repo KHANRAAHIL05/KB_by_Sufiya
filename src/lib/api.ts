@@ -15,17 +15,17 @@ import type {
   SortOption,
 } from './catalog';
 
-const SESSION_KEY = 'kb_by_sufiya_client_session_v1';
-
+const SESSION_KEY = 'kb_guest_v2';
+let temporarySession: string | undefined;
 function getClientSessionId(): string {
   try {
     const existing = window.localStorage.getItem(SESSION_KEY);
-    if (existing && existing.length >= 8) return existing;
-    const generated = `kb-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+    if (existing && /^[a-f0-9-]{36}$/i.test(existing)) return existing;
+    const generated = crypto.randomUUID();
     window.localStorage.setItem(SESSION_KEY, generated);
     return generated;
   } catch {
-    return 'guest-default';
+    return temporarySession ??= crypto.randomUUID();
   }
 }
 
@@ -209,6 +209,7 @@ export function deleteProduct(id: string) {
 }
 
 export async function uploadProductImage(file: File): Promise<{ imageUrl: string; filename: string }> {
+  if(import.meta.env.PROD && file.size>4194304)throw Error('Choose a product photo up to 4 MB.');
   const mimeType =
     file.type && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
       ? file.type

@@ -1,15 +1,16 @@
-import {readMeasurements} from './src/lib/tailoring';
-import {trustedOrigins} from './server/origins';
-import {cancelDesign,decodeDesign,saveDesign,listDesigns,designPhoto} from './server/designRequests';
-import {installCatalog,migrateCatalog} from './server/catalogStore';
+import {readMeasurements} from './src/lib/tailoring.js';
+import {trustedOrigins} from './server/origins.js';
+import {cancelDesign,decodeDesign,saveDesign,listDesigns,designPhoto} from './server/designRequests.js';
+import {installCatalog,migrateCatalog} from './server/catalogStore.js';
 import 'dotenv/config';
 import {clerkMiddleware,getAuth} from '@clerk/express';
-import {installAccess} from './server/access';
+import {installAccess} from './server/access.js';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { createServer as createViteServer } from 'vite';
+import {pool} from './server/config/database.js';
+import {load,mergeGuest} from './server/cloudStore.js';
 import {
   calculateBagTotals,
   filterAndSortProducts,
@@ -26,15 +27,15 @@ import {
   type OrderRecord,
   type Product,
   type SortOption,
-} from './src/lib/catalog';
-import { DEPARTMENTS, SEED_PRODUCTS } from './src/lib/seedData';
+} from './src/lib/catalog.js';
+import { DEPARTMENTS, SEED_PRODUCTS } from './src/lib/seedData.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 const STORE_PATH = path.resolve(DATA_DIR, 'store-cad.json');
 const GUIDE_PDF_PATH = path.resolve(process.cwd(), 'private', 'guides', 'KB-by-Sufiya-Store-Management-Guide.pdf');
-const MAX_VIDEO_BYTES = 45 * 1024 * 1024; // 45 MB limit
+const MAX_VIDEO_BYTES = (process.env.VERCEL ? 4 : 45) * 1024 * 1024; // 45 MB limit
 
 const DEFAULT_VIDEO_URL =
   '/assets/aistudio/Wedding_outfit_of_the_day__trending__trendingreels____fyp__reelkarofeelkaro__suit_349267bb.mp4';
@@ -62,7 +63,7 @@ interface RawBagLine {
   customMeasurements?: CustomMeasurements;
 }
 
-interface PersistedStore {
+export interface PersistedStore {
   catalogCurrency: 'CAD';
   products: Product[];
   bags: Record<string, RawBagLine[]>;
@@ -227,7 +228,7 @@ function hydrateBag(store: PersistedStore, sessionId: string) {
 
 // Never serialize a request's live catalog back into the legacy seed snapshot.
 function catalogStore(res:express.Response):PersistedStore {
-  const state=readStore();
+  const state=process.env.VERCEL && !res.locals.state ? createInitialStore() : requestStore(res);
   const products:Product[]=res.locals.catalog;
   if(!Array.isArray(products))throw Error('Catalog not loaded');
   const source=state.products;
@@ -237,7 +238,13 @@ function catalogStore(res:express.Response):PersistedStore {
 function getAccountId(req: express.Request) {
   return 'account:' + getAuth(req).userId;
 }
+function guestKey(req:express.Request){
+  const key=req.header('x-client-session')??'';
+  if(!/^[a-f0-9-]{36}$/i.test(key))throw Object.assign(Error('Missing guest session'),{status:400});
+  return 'guest:'+crypto.createHash('sha256').update(key).digest('hex');
+}
 function getSessionId(req: express.Request): string {
+  if(process.env.VERCEL)return getAuth(req).userId?getAccountId(req):guestKey(req);
   return sanitizeSessionId(req.header('x-client-session'));
 }
 
@@ -257,8 +264,51 @@ function resolveVideoExtension(contentType: string, rawFilename: string): '.mp4'
   return null;
 }
 
-async function startServer() {
+// Vercel has no durable local disk. Keep the non-catalog state in a private
+// versioned row. Conflicting writes must retry instead of losing an order.
+async function loadState(req:express.Request,res:express.Response,next:express.NextFunction){
+  try{
+    const path=req.baseUrl.toLowerCase();
+    const admin=path.startsWith('/api/admin');
+    const scope=admin?'admin':path==='/api/hero-media'?'hero':path==='/api/newsletter'?'newsletter':getSessionId(req);
+    if(scope.startsWith('account:') && req.header('x-client-session')){
+      await mergeGuest(guestKey(req),scope);
+    }
+    const state=createInitialStore();
+    state.products=[];
+    res.locals.state=state;
+    res.locals.save=await load(state,scope,path==='/api/admin/dashboard'||path==='/api/admin/orders'||(path==='/api/orders'&&req.method==='GET'));
+    res.set('Cache-Control','private, no-store');
+    next();
+  }catch(e){next(e)}
+}
+function requestStore(res:express.Response):PersistedStore{
+  if(!process.env.VERCEL)return readStore();
+  if(!res.locals.state)throw Error('Missing database state');
+  return res.locals.state;
+}
+async function persistState(res:express.Response,store:PersistedStore,order?:OrderRecord){
+  try{
+    if(process.env.VERCEL)await res.locals.save(order,res.locals.clip);
+    else writeStore(store);
+    return true;
+  }catch(e){
+    if((e as {status?:number}).status===409){
+      res.status(409).json({error:'Stock or account details changed. Refresh and try again.'});
+    }else{
+      console.error('Store write failed',(e as Error).name);
+      res.status(503).json({error:'Unable to save your changes.'});
+    }
+    return false;
+  }
+}
+function guarded(fn:express.RequestHandler):express.RequestHandler{
+  return (req,res,next)=>{Promise.resolve(fn(req,res,next)).catch(next)};
+}
+
+export function createApi() {
   const app = express();
+  app.set('case sensitive routing',true);
   app.use(clerkMiddleware({authorizedParties:trustedOrigins(PORT),
     publishableKey:process.env.VITE_CLERK_PUBLISHABLE_KEY?.trim()||process.env.CLERK_PUBLISHABLE_KEY?.trim()}));
   installAccess(app);
@@ -273,7 +323,30 @@ async function startServer() {
   });
 
   
-  installCatalog(app,()=>readStore().products);
+  installCatalog(app,()=>{
+    if(process.env.VERCEL)throw new CatalogSetupError('Run the catalog migration locally before deploying.');
+    return readStore().products;
+  });
+  if(process.env.VERCEL){
+
+    app.get('/api/media/:filename',guarded(async(req,res)=>{
+      const filename=String(req.params.filename);
+      const {rows}=await pool.query('SELECT bytes FROM shop.hero_clips WHERE filename=$1',[filename]);
+      if(!rows.length)return res.status(404).json({error:'Video not found.'});
+      const bytes:Buffer=rows[0].bytes;
+      res.set({'Accept-Ranges':'bytes','Cache-Control':'public,max-age=86400'});
+      res.type(getVideoMimeType(filename));
+      const ranges=req.range(bytes.length);
+      if(ranges===-1)return res.status(416).set('Content-Range','bytes */'+bytes.length).end();
+      if(Array.isArray(ranges)&&ranges.length===1){
+        const {start,end}=ranges[0];
+        return res.status(206).set('Content-Range',`bytes ${start}-${end}/${bytes.length}`).send(bytes.subarray(start,end+1));
+      }
+      res.send(bytes);
+    }));
+    app.use(['/api/admin/dashboard','/api/admin/orders','/api/admin/inquiries','/api/hero-media',
+      '/api/bag','/api/wishlist','/api/orders','/api/newsletter'],loadState);
+  }
 
   // Owner routes inherit installAccess(app)'s requireAdmin guard.
   app.use(['/api/orders','/api/admin'], (_req,res,next)=>{
@@ -281,8 +354,8 @@ async function startServer() {
     next();
   });
 
-  app.delete('/api/admin/orders/:id', (req,res)=>{
-    const store=readStore();
+  app.delete('/api/admin/orders/:id', guarded(async (req,res)=>{
+    const store=requestStore(res);
     const matches=Object.values(store.orders).flat().filter(o=>o.id===req.params.id);
     if(!matches.length) return res.status(404).json({error:'Order not found.'});
     const order=matches[0];
@@ -290,11 +363,11 @@ async function startServer() {
       return res.status(409).json({error:'Only a unique cancelled order can be deleted.'});
     order.archivedAt=new Date().toISOString();
     order.archivedBy=getAuth(req).userId ?? undefined;
-    writeStore(store);
+    if(!await persistState(res,store,order))return;
     res.json({success:true});
-  });
+  }));
 
-  app.get('/api/admin/dashboard', async (_req,res,next)=>{
+  app.get('/api/admin/dashboard', guarded(async (_req,res,next)=>{
     try{
     const store=catalogStore(res);
     const orders = Object.values(store.orders).flat().filter(order=>!order.archivedAt).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
@@ -310,9 +383,9 @@ async function startServer() {
       totalInquiries:inquiries.length
     }});
     }catch(e){next(e)}
-  });
-  app.patch('/api/admin/orders/:id/status',(req,res)=>{
-    const store=readStore();
+  }));
+  app.patch('/api/admin/orders/:id/status',guarded(async (req,res)=>{
+    const store=requestStore(res);
     const status=req.body?.status;
     const allowedStatuses = ['Cancelled','Confirmed','In Atelier Tailoring','Dispatched'];
     if(!allowedStatuses.includes(status)) return res.status(400).json({error:'Unknown status.'});
@@ -329,9 +402,9 @@ async function startServer() {
       order.cancelledBy=getAuth(req).userId ?? undefined;
     }
     order.status = status;
-    writeStore(store);
+    if(!await persistState(res,store,order))return;
     res.json({order});
-  });
+  }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', store: 'KB by Sufiya' });
@@ -339,14 +412,14 @@ async function startServer() {
 
   // Hero Media Config API
   app.get('/api/hero-media', (_req, res) => {
-    const store = readStore();
+    const store = requestStore(res);
     const pictures=(res.locals.catalog as Product[]).filter(p=>p.image);
     res.json({heroMedia:{...store.heroMedia,
       posterUrl:pictures[0]?.image??'',mobilePosterUrl:pictures[1]?.image??pictures[0]?.image??''}});
   });
 
-  app.put('/api/hero-media', (req, res) => {
-    const store = readStore();
+  app.put('/api/hero-media', guarded(async (req, res) => {
+    const store = requestStore(res);
     const current = store.heroMedia;
     const rawMode = sanitizeText(req.body?.mode, 16);
     const mode: 'image' | 'video' =
@@ -354,6 +427,10 @@ async function startServer() {
 
     const rawUrl = typeof req.body?.videoUrl === 'string' ? req.body.videoUrl : current.videoUrl;
     const urlCheck = validateHeroVideoUrl(rawUrl);
+    if(process.env.VERCEL && /^http:/i.test(rawUrl.trim())){
+      res.status(400).json({error:'Use an HTTPS video link.'});
+      return;
+    }
     if (!urlCheck.valid) {
       res.status(400).json({ error: urlCheck.error ?? 'Invalid video URL.' });
       return;
@@ -389,9 +466,9 @@ async function startServer() {
     };
 
     store.heroMedia = updated;
-    writeStore(store);
+    if(!await persistState(res,store))return;
     res.json({ heroMedia: updated });
-  });
+  }));
 
   app.post(
     '/api/hero-media/upload',
@@ -399,7 +476,7 @@ async function startServer() {
       type: ['video/mp4', 'video/webm', 'video/quicktime', 'application/octet-stream'],
       limit: MAX_VIDEO_BYTES,
     }),
-    (req, res) => {
+    guarded(async (req, res) => {
       const contentType = String(req.header('content-type') || '');
       const encodedName = req.header('x-file-name-encoded');
       let rawName: string;
@@ -426,20 +503,15 @@ async function startServer() {
         return;
       }
 
-      if (!fs.existsSync(UPLOADS_DIR)) {
-        fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-      }
-
       const filename = `hero-${crypto.randomBytes(8).toString('hex')}${ext}`;
-      const targetPath = path.resolve(UPLOADS_DIR, filename);
-      if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
-        res.status(400).json({ error: 'Invalid upload destination.' });
-        return;
+      if(process.env.VERCEL){
+        res.locals.clip={filename,bytes:req.body};
+      }else{
+        fs.mkdirSync(UPLOADS_DIR,{recursive:true});
+        fs.writeFileSync(path.join(UPLOADS_DIR,filename),req.body);
       }
 
-      fs.writeFileSync(targetPath, req.body);
-
-      const store = readStore();
+      const store = requestStore(res);
       const updated: HeroMediaConfig = {
         ...store.heroMedia,
         mode: 'video',
@@ -448,10 +520,10 @@ async function startServer() {
         updatedAt: new Date().toISOString(),
       };
       store.heroMedia = updated;
-      writeStore(store);
+      if(!await persistState(res,store))return;
 
       res.status(201).json({ heroMedia: updated });
-    },
+    }),
   );
 
   app.get('/api/media/:filename', (req, res) => {
@@ -586,7 +658,7 @@ async function startServer() {
     res.json(hydrateBag(store, getSessionId(req)));
   });
 
-  app.post('/api/bag', (req, res) => {
+  app.post('/api/bag', guarded(async (req, res) => {
     const store = catalogStore(res);
     const sessionId = getSessionId(req);
     const productId = sanitizeText(req.body?.productId, 64);
@@ -642,11 +714,11 @@ async function startServer() {
     }
 
     store.bags[sessionId] = lines;
-    writeStore(store);
+    if(!await persistState(res,store))return;
     res.status(201).json(hydrateBag(store, sessionId));
-  });
+  }));
 
-  app.patch('/api/bag/:lineId', (req, res) => {
+  app.patch('/api/bag/:lineId', guarded(async (req, res) => {
     const store = catalogStore(res);
     const sessionId = getSessionId(req);
     const lineId = sanitizeText(req.params.lineId, 64);
@@ -672,19 +744,19 @@ async function startServer() {
     }
 
     store.bags[sessionId] = lines;
-    writeStore(store);
+    if(!await persistState(res,store))return;
     res.json(hydrateBag(store, sessionId));
-  });
+  }));
 
-  app.delete('/api/bag/:lineId', (req, res) => {
+  app.delete('/api/bag/:lineId', guarded(async (req, res) => {
     const store = catalogStore(res);
     const sessionId = getSessionId(req);
     const lineId = sanitizeText(req.params.lineId, 64);
     const lines = store.bags[sessionId] ?? [];
     store.bags[sessionId] = lines.filter((line) => line.lineId !== lineId);
-    writeStore(store);
+    if(!await persistState(res,store))return;
     res.json(hydrateBag(store, sessionId));
-  });
+  }));
 
   // Wishlist API
   app.get('/api/wishlist', (req, res) => {
@@ -694,7 +766,7 @@ async function startServer() {
     res.json({ productIds: ids });
   });
 
-  app.post('/api/wishlist/toggle', (req, res) => {
+  app.post('/api/wishlist/toggle', guarded(async (req, res) => {
     const store = catalogStore(res);
     const sessionId = getSessionId(req);
     const productId = sanitizeText(req.body?.productId, 64);
@@ -710,9 +782,9 @@ async function startServer() {
     }
     const updated = Array.from(existing);
     store.wishlists[sessionId] = updated;
-    writeStore(store);
+    if(!await persistState(res,store))return;
     res.json({ productIds: updated });
-  });
+  }));
 
   // Orders API (authoritative server-side price & total calculation)
   app.get('/api/orders', (req, res) => {
@@ -721,14 +793,14 @@ async function startServer() {
     res.json({ orders: store.orders[sessionId] ?? [] });
   });
 
-  app.post('/api/orders', (req, res) => {
+  app.post('/api/orders', guarded(async (req, res) => {
     const store = catalogStore(res);
     const sessionId = getAccountId(req);
     const bagId=getSessionId(req);
     const bag = hydrateBag(store, bagId);
     if (bag.items.length !== (store.bags[bagId] ?? []).length) {
       store.bags[bagId]=store.bags[bagId].filter(line=>store.products.some(p=>p.id===line.productId));
-      writeStore(store);
+      if(!await persistState(res,store))return;
       res.status(409).json({error:'An item was removed from the catalog. Refresh and review your bag before ordering.'});
       return;
     }
@@ -798,17 +870,17 @@ async function startServer() {
     sessionOrders.unshift(order);
     store.orders[sessionId] = sessionOrders;
     store.bags[getSessionId(req)] = [];
-    writeStore(store);
+    if(!await persistState(res,store,order))return;
 
     res.status(201).json({ order, bag: hydrateBag(store, getSessionId(req)) });
-  });
+  }));
 
   // Bespoke & Custom Extended-Size Inquiries API
   app.patch('/api/admin/inquiries/:id/cancel',async(req,res,next)=>{
     try{
       const id=req.params.id;
       if(!await cancelDesign(id)){
-        const store=readStore();
+        const store=requestStore(res);
         const legacy=Object.values(store.inquiries).flat().find(r=>r.id===id);
         if(!legacy || !['Received','Consultation Scheduled'].includes(legacy.status)){
           res.status(409).json({error:'This request is no longer available for cancellation. Refresh the dashboard.'});
@@ -816,21 +888,21 @@ async function startServer() {
         }
         legacy.status='Cancelled';
         legacy.cancelledAt=new Date().toISOString();
-        writeStore(store);
+        if(!await persistState(res,store))return;
       }
       res.json({id,status:'Cancelled'});
     }catch(error){next(error)}
   });
 
-  app.get('/api/inquiries', async (req,res)=>{
+  app.get('/api/inquiries', guarded(async (req,res)=>{
     const account=getAccountId(req);
     try{
-      const inquiries=await listDesigns(readStore().inquiries[account]??[],account);
+      const inquiries=await listDesigns((process.env.VERCEL?[]:readStore().inquiries[account])??[],account);
       res.set('Cache-Control','private, no-store').json({inquiries});
     }catch{res.status(503).json({error:'Cannot load design requests.'})}
-  });
+  }));
 
-  const photoRoute=(admin:boolean):express.RequestHandler=>async(req,res)=>{
+  const photoRoute=(admin:boolean):express.RequestHandler=>async (req,res)=>{
     res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
       'Content-Security-Policy':"default-src 'none'; sandbox",'Cross-Origin-Resource-Policy':'same-origin'});
     try{
@@ -842,7 +914,7 @@ async function startServer() {
   app.get('/api/inquiries/:id/photo',photoRoute(false));
   app.get('/api/admin/inquiries/:id/photo',photoRoute(true));
 
-  app.post('/api/inquiries', async (req, res) => {
+  app.post('/api/inquiries', guarded(async (req, res) => {
     const sessionId = getAccountId(req);
     const photo=decodeDesign(req.body?.designImage);
     if(req.body?.designImage!=null&&!photo){
@@ -887,11 +959,11 @@ async function startServer() {
     try{await saveDesign(sessionId,inquiry,photo)}
     catch{res.status(503).json({error:'Your request could not be saved. Please try again.'});return}
     res.status(201).json({ inquiry });
-  });
+  }));
 
   // Newsletter API
-  app.post('/api/newsletter', (req, res) => {
-    const store = readStore();
+  app.post('/api/newsletter', guarded(async (req, res) => {
+    const store = requestStore(res);
     const email = sanitizeText(req.body?.email, 120).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       res.status(400).json({ error: 'Enter a valid email address.' });
@@ -899,10 +971,10 @@ async function startServer() {
     }
     if (!store.newsletter.some((entry) => entry.email === email)) {
       store.newsletter.push({ email, subscribedAt: new Date().toISOString() });
-      writeStore(store);
+      if(!await persistState(res,store))return;
     }
     res.status(201).json({ subscribed: true, message: 'Welcome to the KB by Sufiya private list.' });
-  });
+  }));
 
   // Keep all API failures out of Vite's HTML fallback.
   app.use('/api', (_req,res)=>{ res.status(404).json({error:'API route not found.'}); });
@@ -915,12 +987,17 @@ async function startServer() {
     const status=Number(err?.status);
     console.error('API error',err?.code ?? err?.name);
     res.status(Number.isInteger(status) && status>=400 && status<500 ? status : 500)
-       .json({error:'Request failed. Check the Express terminal and store data files.'});
+       .json({error:'Request failed. Please retry or contact the store.'});
   };
   app.use('/api',apiError);
 
+  return app;
+}
+async function startServer(){
+  const app=createApi();
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
+    const {createServer:createViteServer}=await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/data/**','**/private/**','**/*.pdf']} },
       appType: 'spa',
@@ -946,7 +1023,7 @@ if(process.argv.includes('--migrate-catalog')){
     console.error('Catalog migration failed',error.code??'',reason);
     process.exitCode=1;
   });
-}else startServer().catch((err) => {
+}else if(!process.env.VERCEL) startServer().catch((err) => {
   console.error('Failed to start server:', err);
   process.exit(1);
 });

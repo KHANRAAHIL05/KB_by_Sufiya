@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, {type Express,type RequestHandler} from 'express';
 import type {PoolClient} from 'pg';
-import {pool} from './config/database';
-import {STANDARD_SIZES,validateProductInput,type Product,type DepartmentId} from '../src/lib/catalog';
+import {pool} from './config/database.js';
+import {STANDARD_SIZES,validateProductInput,type Product,type DepartmentId} from '../src/lib/catalog.js';
 
 const categories:Record<DepartmentId,string>={
   lehengas:'bridal-lehengas','salwar-suits':'salwar-suits',
@@ -12,7 +12,7 @@ const categories:Record<DepartmentId,string>={
 };
 const mediaPrefix='/api/product-media/';
 const failure=(status:number,message:string)=>Object.assign(new Error(message),{status});
-async function transaction<T>(work:(db:PoolClient)=>Promise<T>){
+export async function transaction<T>(work:(db:PoolClient)=>Promise<T>){
   const db=await pool.connect();
   try{
     await db.query('BEGIN');

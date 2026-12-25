@@ -1,6 +1,6 @@
 import { clerkClient, getAuth } from '@clerk/express';
 import type { Express, RequestHandler } from 'express';
-import { pool } from './config/database';
+import { pool } from './config/database.js';
 
 export function installAccess(app: Express) {
   const requireAdmin: RequestHandler = async (req,res,next) => {

@@ -4,8 +4,14 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
+  const key=(process.env.VITE_CLERK_PUBLISHABLE_KEY || process.env.CLERK_PUBLISHABLE_KEY)?.trim();
+  if(command==='build' && process.env.VERCEL && !key?.match(/^pk_(test|live)_/)) {
+    throw Error('Set VITE_CLERK_PUBLISHABLE_KEY in the Vercel build environment.');
+  }
   return {
+    ...(key?.match(/^pk_(test|live)_/) && !process.env.VITE_CLERK_PUBLISHABLE_KEY
+      ? {define:{'import.meta.env.VITE_CLERK_PUBLISHABLE_KEY':JSON.stringify(key)}}:{}),
     plugins: [
       react(),
       tailwindcss(),

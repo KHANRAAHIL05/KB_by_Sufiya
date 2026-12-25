@@ -11,7 +11,8 @@ interface HeroVideoModalProps {
   onUploaded: (updated: HeroMediaConfig) => void;
 }
 
-const MAX_CLIENT_VIDEO_BYTES = 45 * 1024 * 1024;
+const maxMB = import.meta.env.PROD ? 4 : 45;
+const MAX_CLIENT_VIDEO_BYTES = maxMB * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
 
 export function HeroVideoModal({
@@ -76,7 +77,7 @@ export function HeroVideoModal({
     }
 
     if (file.size > MAX_CLIENT_VIDEO_BYTES) {
-      setError('Video file must be under 45 MB.');
+      setError(`Use a video up to ${maxMB} MB or paste a public HTTPS video link.`);
       return;
     }
 
@@ -210,7 +211,7 @@ export function HeroVideoModal({
               <div>
                 <p className="text-xs font-medium text-[#2E221B]">Upload Video File</p>
                 <p className="text-[11px] text-[#6A5A4E] mt-0.5">
-                  MP4, WebM, or MOV · up to 45 MB · muted autoplay loop
+                  MP4, WebM, or MOV · up to {maxMB} MB · muted autoplay loop
                 </p>
               </div>
               <input

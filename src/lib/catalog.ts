@@ -1,4 +1,4 @@
-import {measurementError,type TailoringValues} from './tailoring';
+import {measurementError,type TailoringValues} from './tailoring.js';
 export type DepartmentId = 'lehengas' | 'salwar-suits' | 'palazzo-sets' | 'anarkalis';
 
 export type Occasion = 'Bridal' | 'Festive' | 'Reception' | 'Sangeet' | 'Evening';
