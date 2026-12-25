@@ -63,7 +63,7 @@ const DEFAULT_HERO_MEDIA: HeroMediaConfig = {
   updatedAt: new Date(0).toISOString(),
 };
 
-export default function App() {
+export default function App({collections=false}:{collections?:boolean}) {
   const catalogSectionRef = useRef<HTMLElement | null>(null);
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
@@ -279,19 +279,29 @@ export default function App() {
   );
 
 
-  const activeNav: 'home' | 'bespoke' = 'home';
+  useEffect(()=>{
+    if(!collections)return;
+    const title=document.title;
+    document.title='Collections · KB by Sufiya';
+    return ()=>{document.title=title};
+  },[collections]);
+  const goHome=()=>{
+    if(collections){location.assign('/?store=1');return}
+    handleResetFilters();
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+  const shopAll=()=>{
+    if(!collections){location.assign('/collections');return}
+    handleResetFilters();
+    scrollToCatalog();
+  };
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#2E221B] flex flex-col">
       <Header
         bagCount={bag.itemCount}
-        activeNav={activeNav}
-        onNavigateHome={() => {
-          handleResetFilters();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onSelectCollections={scrollToCatalog}
-        onOpenBespoke={() => location.assign('/bespoke')}
+        activeNav={collections?'collections':'home'}
+        onNavigateHome={goHome}
         onOpenBag={() => setBagOpen(true)}
         onOpenMobileMenu={() => setMobileSidebarOpen(true)}
         onOpenHeroMedia={() => setHeroVideoOpen(true)}
@@ -299,14 +309,21 @@ export default function App() {
       />
 
       <main className="flex-1">
-        <HeroSection
+        {collections ? (
+          <div className="mt-14 md:mt-[72px] bg-[#f1e8db] border-b border-[#dac9b5]">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 py-9 md:py-14">
+              <a className="text-xs text-[#74502d] hover:underline" href="/?store=1">← Back to store</a>
+              <h1 className="font-display text-5xl md:text-7xl mt-4">Collections</h1>
+              <a href="/bespoke" className="inline-block mt-5 text-sm underline underline-offset-4">Request a bespoke design ↗</a>
+            </div>
+          </div>
+        ) : <HeroSection
           config={heroMedia}
-          onExploreCatalog={scrollToCatalog}
+          onExploreCatalog={shopAll}
           onOpenBespoke={() => location.assign('/bespoke')}
           onOpenVideoSettings={() => setHeroVideoOpen(true)}
           onOpenStoreManager={() => setStoreManagerOpen(true)}
-        />
-
+        />}
 
         <section
           ref={catalogSectionRef}
@@ -451,14 +468,14 @@ export default function App() {
           </div>
         </section>
 
-        <BespokeAtelierSection
+        {!collections && <BespokeAtelierSection
           inquiryCount={inquiries.length}
           onOpenBespoke={() => location.assign('/bespoke')}
-        />
+        />}
       </main>
 
       <Footer
-        onShop={() => {handleResetFilters();scrollToCatalog()}}
+        onShop={shopAll}
         onOpenBespoke={() => location.assign('/bespoke')}
         onOpenStoreManager={() => setStoreManagerOpen(true)}
       />
@@ -467,16 +484,13 @@ export default function App() {
         activeSection={
             wishlistOpen
             ? 'wishlist'
-            : mobileSidebarOpen
+            : collections || mobileSidebarOpen
             ? 'catalog'
             : 'home'
         }
         wishlistCount={wishlistIds.length}
-        onHome={() => {
-          handleResetFilters();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onOpenCategories={scrollToCatalog}
+        onHome={goHome}
+        onOpenCategories={shopAll}
         onOpenBespoke={() => location.assign('/bespoke')}
         onOpenWishlist={() => setWishlistOpen(true)}
       />

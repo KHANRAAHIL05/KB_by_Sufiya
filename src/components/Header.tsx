@@ -5,10 +5,8 @@ import { useEffect, useState } from 'react';
 
 interface HeaderProps {
   bagCount: number;
-  activeNav: 'home' | 'bespoke';
+  activeNav: 'home' | 'collections';
   onNavigateHome: () => void;
-  onSelectCollections: () => void;
-  onOpenBespoke: () => void;
   onOpenBag: () => void;
   onOpenMobileMenu: () => void;
   onOpenHeroMedia: () => void;
@@ -19,8 +17,6 @@ export function Header({
   bagCount,
   activeNav,
   onNavigateHome,
-  onSelectCollections,
-  onOpenBespoke,
   onOpenBag,
   onOpenMobileMenu,
   onOpenHeroMedia,
@@ -38,7 +34,7 @@ export function Header({
   return (
     <header
       className={`fixed top-0 inset-x-0 z-40 h-14 md:h-[72px] transition-all duration-300 ${
-        scrolled
+        scrolled || activeNav==='collections'
           ? 'bg-[#FAF7F2]/95 backdrop-blur-md border-b border-[#2E221B]/12 text-[#2E221B]'
           : 'bg-gradient-to-b from-[#231914]/45 to-transparent text-[#FAF7F2] md:bg-none md:bg-[#F4EDE4]/90 md:text-[#2E221B] md:border-b md:border-[#2E221B]/8'
       }`}
@@ -57,22 +53,9 @@ export function Header({
         </a>
 
         <nav aria-label="Primary" className="flex items-center gap-9 text-[13px] tracking-[0.05em] text-[#2E221B]">
-          <button
-            type="button"
-            onClick={onSelectCollections}
-            data-active={activeNav === 'home'}
-            className="royal-link whitespace-nowrap shrink-0 cursor-pointer opacity-90 hover:opacity-100"
-          >
-            Collections
-          </button>
-          <button
-            type="button"
-            onClick={onOpenBespoke}
-            data-active={activeNav === 'bespoke'}
-            className="royal-link whitespace-nowrap shrink-0 cursor-pointer opacity-90 hover:opacity-100"
-          >
-            Bespoke
-          </button>
+          <a href="/collections" data-active={activeNav==='collections'}
+            aria-current={activeNav==='collections'?'page':undefined} className="royal-link">Collections</a>
+          <a href="/bespoke" className="royal-link">Bespoke</a>
         </nav>
 
         <div className="flex items-center gap-2.5 shrink-0">

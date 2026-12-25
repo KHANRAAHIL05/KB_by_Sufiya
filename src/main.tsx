@@ -81,7 +81,7 @@ function Store(){
  return <OwnerContext.Provider value={!!userId && owner===userId}>
    {error && <p role="alert" style={{position:'fixed',top:80,zIndex:90,background:'white'}}>{error}{retryButton}</p>}
    {userId && owner===userId && <button className="kb-return" onClick={()=>navigate('/admin')}>← Dashboard</button>}
-   {path==='/bespoke'||path==='/bespoke/' ? <BespokePage key={userId||'guest'}/> : <App key={userId||'guest'}/>}
+   {path==='/bespoke'||path==='/bespoke/' ? <BespokePage key={userId||'guest'}/> : <App collections={path==='/collections'||path==='/collections/'} key={userId||'guest'}/>}
  </OwnerContext.Provider>;
 }
 const key=(import.meta as ImportMeta & {env:Record<string,string>}).env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
