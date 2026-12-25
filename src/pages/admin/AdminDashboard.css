@@ -1,0 +1,116 @@
+.atelier{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100dvh;background:#faf7f2;color:#35251b;font:14px/1.5 var(--font-sans,Arial)}
+.atelier aside{display:flex;flex-direction:column;padding:40px 22px;background:#30231c;color:#fffaf2;position:sticky;top:0;height:100dvh}
+.atelier .brand,.atelier h1,.atelier h2{font:500 30px/1.15 var(--font-display,Georgia)}
+.atelier small{display:block;color:#e0bb91;text-transform:uppercase;letter-spacing:.21em;font:10px/2 var(--font-sans,Arial)}
+.atelier nav{margin:46px 0;display:grid;gap:8px}
+.atelier button,.atelier a,.atelier .owner{display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px;border-radius:8px}
+.atelier nav :is(button,a):hover,.atelier [aria-pressed=true]{background:#554034;color:white}
+.atelier [aria-pressed=true]{box-shadow:inset 3px 0 #e3bc88}
+.atelier .owner{margin-top:auto;border-top:1px solid #ffffff29}
+.atelier section{padding:36px clamp(20px,4vw,70px);max-width:1440px;width:100%;margin:auto;margin-top:0;min-width:0}
+.atelier header,.atelier .line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.atelier header{margin-bottom:24px}
+.atelier h1{font-size:40px}
+.atelier header button,.atelier select,.atelier input,.atelier .metrics>div,.atelier .ledger{border:1px solid #e7dcd0;background:#fff;border-radius:12px}
+.atelier .welcome{background:linear-gradient(115deg,#39291f,#765336);padding:28px 32px;border-radius:16px;color:#fffaf2;margin-bottom:20px}
+.atelier .welcome h2{font-size:38px;margin:6px 0}
+.atelier .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.atelier .metrics strong{display:block;font-size:clamp(18px,2vw,28px);margin-top:10px;overflow-wrap:anywhere}
+.atelier .note{font-size:12px;color:#705d4e;margin:14px 0 24px}
+.atelier .ledger{padding:24px}
+.atelier .ledger>p{padding:42px 0;text-align:center;color:#705d4e}
+.atelier select{padding:9px;max-width:100%}
+.atelier details{border-top:1px solid #e7dcd0;overflow-wrap:anywhere}
+.atelier [role=alert]{margin-bottom:16px}
+@media(max-width:850px){
+ .atelier{display:block}
+ .atelier aside{position:static;height:auto;display:grid;grid-template-columns:1fr auto;padding:16px}
+ .atelier nav{grid-column:1/-1;grid-row:2;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:3px}
+ .atelier nav>*{font-size:12px;padding:8px;gap:5px}
+ .atelier .brand{font-size:23px}
+ .atelier .owner{font-size:0;border:0;padding:0}
+ .atelier section{padding:20px 14px}
+ .atelier .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .atelier .metrics>div,.atelier .ledger{padding:14px}
+ .atelier h1{font-size:32px}
+}
+
+/* Order ledger */
+.atelier,.atelier *{box-sizing:border-box}
+.atelier .ledger{min-width:0;box-shadow:0 5px 24px #48270c06}
+.atelier .kb-search{display:flex;align-items:center;gap:10px;margin:20px 0;padding:0 14px;background:#faf8f5;color:#896949;border:1px solid #e6ddd2;border-radius:9px}
+.atelier .kb-search:focus-within{outline:2px solid #946b42}
+.atelier .kb-search input{width:100%;min-width:0;padding:13px 0;border:none;background:none;outline:none;color:#38271c}
+.atelier .kb-order{margin-top:12px;border:1px solid #e8dfd3;border-radius:12px;overflow:hidden}
+.kb-order summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto 18px;gap:22px;align-items:center;list-style:none;cursor:pointer;padding:18px}
+.kb-order summary::-webkit-details-marker{display:none}
+.kb-order summary:focus-visible{outline:2px solid #90643e;outline-offset:-3px}
+.kb-order summary:hover,.kb-order[open] summary{background:#fbf7f1}
+.kb-order[open] .kb-toggle{transform:rotate(180deg)}
+.kb-person{display:flex;gap:12px;align-items:center;min-width:0}
+.kb-initial{display:grid;place-items:center;background:#ebdecc;color:#724c2c;font:22px Georgia;border-radius:50%;flex:0 0 42px;height:42px}
+.kb-caption{display:block;font-size:12px;color:#786555;margin-top:3px}
+.kb-pill{background:#f4e5ce;color:#7b4b16;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:500}
+.kb-pill[data-status="Cancelled"]{color:#912f28;background:#fae8e5}
+.kb-pill[data-status="Dispatched"]{background:#edeaf6;color:#54437c}
+.kb-money,.kb-piece{font-variant-numeric:tabular-nums}
+.kb-money{text-align:right;min-width:115px}
+.kb-detail{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);padding:24px;gap:26px;border-top:1px solid #eee4d6}
+.kb-detail h3{display:flex;align-items:center;gap:7px;color:#845930;font:600 11px/1.5 var(--font-sans,Arial);text-transform:uppercase;letter-spacing:.12em;margin-bottom:9px}
+.kb-contact{display:grid;align-content:start;gap:20px;border-right:1px solid #ede5db;padding-right:24px}
+.atelier .kb-contact a{display:block;padding:2px 0;color:#513722}
+.kb-contact a:hover{text-decoration:underline}
+.kb-contact code{font-size:12px;color:#796957}
+.kb-piece{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid #eee6dd}
+.kb-piece>:last-child{white-space:nowrap}
+.kb-piece:last-child{border:0;padding-bottom:0}
+.kb-actions:not(:empty){display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 22px;border-top:1px solid #eee4d6}
+.atelier .kb-actions button{font:500 13px var(--font-sans,Arial);padding:12px 16px;border:1px solid #d8c5af}
+.atelier .kb-actions .kb-primary,.kb-return{background:#382619;color:white;border-color:#382619}
+.atelier .kb-actions .kb-danger{margin-left:auto;color:#9a362e;border-color:#ebcbc8}
+.atelier .kb-actions button:hover{box-shadow:0 2px 8px #49240c25}
+.atelier button:disabled{opacity:.5;cursor:wait}
+.kb-return{position:fixed;bottom:84px;right:18px;z-index:45;border-radius:24px;padding:12px 20px;cursor:pointer;box-shadow:0 4px 20px #35241c30}
+.kb-opening{min-height:100dvh;display:grid;place-items:center;text-align:center;background:#faf7f2;color:#34241b}
+.kb-opening h1{font:42px var(--font-display,Georgia)}
+.kb-opening a,.kb-opening button{cursor:pointer;color:#885729;text-decoration:underline}
+.kb-progress{height:2px;width:150px;margin:20px auto;background:#e9dbca;overflow:hidden}
+.kb-progress:after{content:'';display:block;height:100%;width:50%;background:#956b3e;animation:kb-slide 1.2s infinite alternate ease-in-out}
+@keyframes kb-slide{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.kb-progress:after{animation:none}}
+@media(max-width:1050px){
+ .kb-order summary{gap:10px}
+ .kb-detail{grid-template-columns:1fr;padding:16px}
+ .kb-contact{border:0;padding:0}
+}
+@media(max-width:680px){
+ .kb-order summary{grid-template-columns:minmax(0,1fr) auto;padding:14px}
+ .kb-toggle{grid-area:1/2;justify-self:end}
+ .kb-pill{justify-self:start}
+ .kb-money{min-width:0;font-size:13px}
+ .kb-piece{font-size:13px;flex-wrap:wrap}
+ .kb-actions:not(:empty){padding:12px}
+ .atelier .kb-actions button{flex:1 1 140px;justify-content:center}
+ .atelier .line select{width:100%}
+}
+
+/* Product management */
+.atelier .kb-top-actions{display:flex;flex-wrap:wrap;gap:8px}
+.atelier header .kb-add{background:#382619;color:white;border-color:#382619}
+.atelier .kb-top-actions button:hover,.atelier .kb-edit button:hover{box-shadow:0 2px 8px #49240c22}
+.kb-products article{display:grid;align-items:center;gap:22px;grid-template-columns:90px minmax(0,1fr) auto auto;padding:18px 0;border-top:1px solid #ede5db;overflow-wrap:anywhere}
+.atelier .kb-photo{aspect-ratio:3/4;overflow:hidden;padding:0;background:#f6efe6;color:#795531;flex-direction:column;justify-content:center;font-size:12px}
+.kb-photo img{width:100%;height:100%;object-fit:cover}
+.kb-products h3{font:600 22px/1.2 var(--font-display,Georgia);margin:4px 0}
+.kb-sizes{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.kb-sizes span{background:#f8f3ec;color:#57402e;border-radius:4px;padding:3px 7px;font-size:11px}
+.kb-stock{font-size:13px}
+.atelier .kb-stock button{padding:5px 0;color:#865d39;text-decoration:underline}
+.kb-edit{display:grid;gap:6px}
+.atelier .kb-edit button{padding:8px 14px;border:1px solid #e7dcd0;font-size:13px}
+.atelier .kb-edit .kb-danger{color:#923b31}
+@media(max-width:980px){
+ .kb-products article{grid-template-columns:76px minmax(0,1fr);gap:12px}
+ .kb-stock,.kb-edit{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+ .atelier .kb-top-actions button{font-size:12px;padding:9px}
+}

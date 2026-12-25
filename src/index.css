@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, Cambria, serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --color-alabaster: #FAF7F2;
+  --color-linen: #F2ECE3;
+  --color-sand: #E7DFD3;
+  --color-espresso-ink: #2E221B;
+  --color-espresso-hover: #47342A;
+  --color-taupe: #6A5A4E;
+  --color-taupe-muted: #847366;
+  --color-bronze: #8B5A2B;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FAF7F2;
+    color: #2E221B;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #FAF7F2;
+    color: #2E221B;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Soft woven linen backdrop for atelier plates */
+.atelier-linen {
+  background-color: #F2ECE3;
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgba(139, 90, 43, 0.08) 0%, transparent 64%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(46, 34, 27, 0.022) 0px,
+      rgba(46, 34, 27, 0.022) 1px,
+      transparent 1px,
+      transparent 18px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(139, 90, 43, 0.022) 0px,
+      rgba(139, 90, 43, 0.022) 1px,
+      transparent 1px,
+      transparent 18px
+    );
+}
+
+/* Quiet editorial underline reveal on navigation & links */
+.royal-link {
+  position: relative;
+}
+.royal-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.royal-link:hover::after,
+.royal-link:focus-visible::after,
+.royal-link[data-active="true"]::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* Compositor-only editorial entrance & motion keyframes */
+@keyframes royalFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes royalHeroSettle {
+  from {
+    transform: scale(1.05);
+    opacity: 0.92;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes royalDrawerInRight {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes royalDrawerInLeft {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes royalOverlayFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes royalModalPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-royal-fade {
+  animation: royalFadeUp 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-royal-fade-delay-1 {
+  animation: royalFadeUp 700ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.animate-royal-fade-delay-2 {
+  animation: royalFadeUp 750ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+}
+
+.animate-royal-fade-delay-3 {
+  animation: royalFadeUp 750ms cubic-bezier(0.16, 1, 0.3, 1) 360ms both;
+}
+
+.animate-hero-settle {
+  animation: royalHeroSettle 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drawer-right {
+  animation: royalDrawerInRight 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drawer-left {
+  animation: royalDrawerInLeft 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-overlay-fade {
+  animation: royalOverlayFade 240ms ease-out both;
+}
+
+.animate-modal-pop {
+  animation: royalModalPop 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F2ECE3;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(46, 34, 27, 0.22);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 90, 43, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
