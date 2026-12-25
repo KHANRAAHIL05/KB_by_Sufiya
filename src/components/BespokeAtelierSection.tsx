@@ -69,7 +69,7 @@ export function BespokeAtelierSection({
               {inquiryCount > 0 && (
                 <button
                   type="button"
-                  onClick={onOpenBespoke}
+                  onClick={()=>location.assign('/bespoke#saved')}
                   className="royal-link text-xs text-[#8B5A2B] font-medium tabular-nums cursor-pointer"
                 >
                   View {inquiryCount} saved request{inquiryCount > 1 ? 's' : ''}

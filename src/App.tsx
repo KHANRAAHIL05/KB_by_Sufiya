@@ -2,7 +2,6 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BagDrawer } from './components/BagDrawer';
 import { BespokeAtelierSection } from './components/BespokeAtelierSection';
-import { BespokeModal } from './components/BespokeModal';
 import { CategorySidebar } from './components/CategorySidebar';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -88,7 +87,6 @@ export default function App() {
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
-  const [bespokeOpen, setBespokeOpen] = useState(false);
   const [heroVideoOpen, setHeroVideoOpen] = useState(false);
   const [storeManagerOpen, setStoreManagerOpen] = useState(false);
 
@@ -281,7 +279,7 @@ export default function App() {
   );
 
 
-  const activeNav: 'home' | 'bespoke' = bespokeOpen ? 'bespoke' : 'home';
+  const activeNav: 'home' | 'bespoke' = 'home';
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#2E221B] flex flex-col">
@@ -293,7 +291,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onSelectCollections={scrollToCatalog}
-        onOpenBespoke={() => setBespokeOpen(true)}
+        onOpenBespoke={() => location.assign('/bespoke')}
         onOpenBag={() => setBagOpen(true)}
         onOpenMobileMenu={() => setMobileSidebarOpen(true)}
         onOpenHeroMedia={() => setHeroVideoOpen(true)}
@@ -304,7 +302,7 @@ export default function App() {
         <HeroSection
           config={heroMedia}
           onExploreCatalog={scrollToCatalog}
-          onOpenBespoke={() => setBespokeOpen(true)}
+          onOpenBespoke={() => location.assign('/bespoke')}
           onOpenVideoSettings={() => setHeroVideoOpen(true)}
           onOpenStoreManager={() => setStoreManagerOpen(true)}
         />
@@ -455,21 +453,19 @@ export default function App() {
 
         <BespokeAtelierSection
           inquiryCount={inquiries.length}
-          onOpenBespoke={() => setBespokeOpen(true)}
+          onOpenBespoke={() => location.assign('/bespoke')}
         />
       </main>
 
       <Footer
         onShop={() => {handleResetFilters();scrollToCatalog()}}
-        onOpenBespoke={() => setBespokeOpen(true)}
+        onOpenBespoke={() => location.assign('/bespoke')}
         onOpenStoreManager={() => setStoreManagerOpen(true)}
       />
 
       <MobileBottomNav
         activeSection={
-          bespokeOpen
-            ? 'bespoke'
-            : wishlistOpen
+            wishlistOpen
             ? 'wishlist'
             : mobileSidebarOpen
             ? 'catalog'
@@ -481,7 +477,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenCategories={scrollToCatalog}
-        onOpenBespoke={() => setBespokeOpen(true)}
+        onOpenBespoke={() => location.assign('/bespoke')}
         onOpenWishlist={() => setWishlistOpen(true)}
       />
 
@@ -516,12 +512,6 @@ export default function App() {
         }}
       />
 
-      <BespokeModal
-        open={bespokeOpen}
-        inquiries={inquiries}
-        onClose={() => setBespokeOpen(false)}
-        onSubmitInquiry={handleSubmitBespoke}
-      />
 
       <HeroVideoModal
         open={heroVideoOpen}

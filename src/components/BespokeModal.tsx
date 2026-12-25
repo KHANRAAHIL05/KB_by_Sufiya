@@ -1,20 +1,14 @@
 import {MakingTime} from './BespokeAtelierSection';
-import {useAuth} from '@clerk/react';
+import {fetchInquiries, submitBespokeInquiry} from '../lib/api';
+import {UserButton,useAuth} from '@clerk/react';
 import {ImagePlus} from 'lucide-react';
-import { CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Scissors } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   validateBespokeForm,
   type BespokeInquiryInput,
   type BespokeInquiryRecord,
 } from '../lib/catalog';
-
-interface BespokeModalProps {
-  open: boolean;
-  inquiries: BespokeInquiryRecord[];
-  onClose: () => void;
-  onSubmitInquiry: (payload: BespokeInquiryInput) => Promise<BespokeInquiryRecord>;
-}
 
 const fields = ['bust','waist','hip','shoulder','sleeve','length'] as const;
 async function preparePhoto(file:File){
@@ -49,13 +43,13 @@ const INITIAL_FORM: BespokeInquiryInput = {
   notes: '',
 };
 
-export function BespokeModal({
-  open,
-  inquiries,
-  onClose,
-  onSubmitInquiry,
-}: BespokeModalProps) {
-  const [tab, setTab] = useState<'request' | 'saved'>('request');
+export function BespokePage(){
+  const [inquiries,setInquiries]=useState<BespokeInquiryRecord[]>([]);
+  const [historyState,setHistoryState]=useState<'loading'|'ready'|'error'>('loading');
+  const [tab,setTab]=useState(location.hash==='#saved'?'saved':'request');
+  function switchTab(next:string){
+    location.hash=next==='saved'?'saved':'new';
+  }
   const {isSignedIn}=useAuth();
   const [processing,setProcessing]=useState(false);
   const [photoError,setPhotoError]=useState('');
@@ -65,16 +59,21 @@ export function BespokeModal({
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<BespokeInquiryRecord | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  useEffect(()=>{
+    const change=()=>{setTab(location.hash==='#saved'?'saved':'request');window.scrollTo(0,0)};
+    const title=document.title;
+    document.title='Bespoke Atelier · KB by Sufiya';
+    window.addEventListener('hashchange',change);
+    return ()=>{document.title=title;window.removeEventListener('hashchange',change)};
+  },[]);
+  useEffect(()=>{
+    if(!isSignedIn)return;
+    let active=true;
+    fetchInquiries().then(({inquiries:rows})=>{
+      if(active){setInquiries(rows);setHistoryState('ready')}
+    }).catch(()=>{if(active)setHistoryState('error')});
+    return ()=>{active=false};
+  },[isSignedIn,tab,confirmed]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -88,7 +87,8 @@ export function BespokeModal({
     setSubmitError('');
     setSubmitting(true);
     try {
-      const created = await onSubmitInquiry(form);
+      const {inquiry:created} = await submitBespokeInquiry(form);
+      window.scrollTo(0,0);
       setConfirmed(created);
       setForm(INITIAL_FORM);
     } catch (err) {
@@ -99,43 +99,29 @@ export function BespokeModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Bespoke custom design studio"
-    >
-      <div
-        className="absolute inset-0 bg-[#231914]/55 animate-overlay-fade"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      <div className="relative w-full max-w-2xl max-h-[92vh] bg-[#FAF7F2] border border-[#2E221B]/15 flex flex-col overflow-hidden animate-modal-pop shadow-2xl">
-        <div className="px-6 py-5 border-b border-[#2E221B]/12 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] tracking-[0.18em] text-[#8B5A2B]">
-              KB by Sufiya Atelier
-            </p>
-            <h2 className="font-display text-2xl md:text-3xl font-normal text-[#2E221B]">
-              Commission a Custom Design
-            </h2>
+    <div className="min-h-dvh bg-[#faf7f2] text-[#35241c]">
+      <header className="border-b border-[#ddcdbb] bg-[#f4ede4]">
+        <div className="max-w-[1240px] mx-auto flex justify-between items-center px-5 md:px-10 py-5">
+          <a href="/?store=1" className="font-display text-2xl sm:text-3xl">KB by Sufiya</a>
+          <div className="flex items-center gap-4">
+            <a href="/?store=1" className="inline-flex gap-2 items-center text-sm hover:underline"><ArrowLeft size={16}/>Back to store</a>
+            {isSignedIn&&<UserButton/>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close bespoke studio"
-            className="w-10 h-10 -mr-2 flex items-center justify-center text-[#6A5A4E] hover:text-[#2E221B] cursor-pointer"
-          >
-            <X className="w-5 h-5" strokeWidth={1.6} />
-          </button>
         </div>
-
-        <div className="px-6 pt-3 flex gap-6 border-b border-[#2E221B]/10 text-xs">
+      </header>
+      <main className="max-w-[1240px] mx-auto grid lg:grid-cols-[1fr_2fr] gap-8 lg:gap-16 px-5 md:px-10 pt-9 lg:pt-16 pb-28">
+        <aside className="lg:sticky lg:top-12 self-start">
+          <p className="flex items-center gap-3 text-[11px] uppercase tracking-[.22em] text-[#87572e]"><Scissors size={18}/>Bespoke atelier</p>
+          <h1 className="font-display text-[42px] lg:text-[58px] leading-[1.05] mt-4">{tab==='saved'?'Your requests':'Commission a custom design'}</h1>
+          <p className="mt-5 text-sm leading-6 text-[#6a5647]">{tab==='saved'?'Review your designs, measurements and request status.':'Tell us what you’d like to wear. Share your measurements in inches and add a photo to show us the details you love.'}</p>
+          {!confirmed&&<MakingTime/>}
+        </aside>
+        <div className="min-w-0">
+        <div className="flex gap-5 sm:gap-9 border-b border-[#2E221B]/15 text-sm">
           <button
             type="button"
             onClick={() => {
-              setTab('request');
+              switchTab('request');
               setConfirmed(null);
             }}
             className={`pb-3 border-b transition-colors cursor-pointer ${
@@ -148,18 +134,18 @@ export function BespokeModal({
           </button>
           <button
             type="button"
-            onClick={() => setTab('saved')}
+            onClick={() => switchTab('saved')}
             className={`pb-3 border-b transition-colors cursor-pointer ${
               tab === 'saved'
                 ? 'border-[#8B5A2B] text-[#2E221B] font-medium'
                 : 'border-transparent text-[#847366] hover:text-[#2E221B]'
             }`}
           >
-            Saved Requests ({inquiries.length})
+            Saved Requests {historyState==='ready' && '('+inquiries.length+')'}
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="py-7 [overflow-wrap:anywhere]">
           {tab === 'request' && confirmed && (
             <div className="py-8 flex flex-col items-center text-center">
               <CheckCircle2 className="w-11 h-11 text-[#8B5A2B] mb-4" strokeWidth={1.4} />
@@ -178,14 +164,14 @@ export function BespokeModal({
               <div className="mt-6 flex gap-4">
                 <button
                   type="button"
-                  onClick={() => setTab('saved')}
+                  onClick={() => switchTab('saved')}
                   className="px-6 py-2.5 text-xs tracking-[0.06em] text-[#FAF7F2] bg-[#2E221B] hover:bg-[#47342A] cursor-pointer"
                 >
                   View Saved Requests
                 </button>
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={()=>location.assign('/?store=1')}
                   className="px-6 py-2.5 text-xs text-[#2E221B] border border-[#2E221B]/25 hover:border-[#8B5A2B] cursor-pointer"
                 >
                   Return to Store
@@ -196,10 +182,10 @@ export function BespokeModal({
 
           {!isSignedIn && <div className="text-center py-10">
             <p className="mb-6">Sign in to share your measurements and save a private design reference.</p>
-            <a href="/sign-in" className="px-6 py-3 bg-[#35241C] text-white">Sign in</a>
+            <a href="/sign-in?from=bespoke" className="px-6 py-3 bg-[#35241C] text-white">Sign in</a>
           </div>}
           {isSignedIn && tab === 'request' && !confirmed && (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5 [&_input]:rounded-md [&_select]:rounded-md [&_textarea]:rounded-md [&_h3]:text-3xl">
               <h3 className="font-display text-2xl">Your contact details</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -397,8 +383,8 @@ export function BespokeModal({
           )}
 
           {isSignedIn && tab === 'saved' && (
-            <div className="space-y-4">
-              {inquiries.length === 0 ? (
+            <div className="space-y-5 [&_input]:rounded-md [&_select]:rounded-md [&_textarea]:rounded-md [&_h3]:text-3xl">
+              {historyState==='loading'? <p role="status">Loading requests…</p> : historyState==='error'? <p role="alert">Unable to load requests. <button className="underline" onClick={()=>location.reload()}>Retry</button></p> : inquiries.length === 0 ? (
                 <p className="py-12 text-center text-sm text-[#847366]">
                   No custom design requests submitted yet.
                 </p>
@@ -431,6 +417,7 @@ export function BespokeModal({
           )}
         </div>
       </div>
+      </main>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import {BespokePage} from './components/BespokeModal';
 import {checkAccount,connectSession} from './lib/session';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import {useEffect,useLayoutEffect,useState} from 'react';
@@ -61,12 +62,15 @@ function Store(){
  },[isLoaded,userId,sessionId,retry]);
  const retryButton=<button type="button" className="underline ml-3" onClick={()=>setRetry(v=>v+1)}>Retry</button>;
  if(!isLoaded)return <LoadingScreen/>;
+ const returnToBespoke=new URLSearchParams(location.search).get('from')==='bespoke';
+ const suffix=returnToBespoke?'?from=bespoke':'';
+ const destination=returnToBespoke?'/bespoke':'/';
  const register=location.pathname==='/sign-up';
  if(!userId && (register||location.pathname==='/sign-in')) return (
    <main style={{minHeight:'100dvh',display:'grid',placeItems:'center',alignContent:'center',gap:22,padding:'36px 8px',background:'#f6efe5',color:'#35241c'}}>
     <a href="/" style={{font:'32px Georgia',letterSpacing:1}}>KB by Sufiya</a>
-    {register?<SignUp routing="hash" signInUrl="/sign-in" forceRedirectUrl="/"/>:
-     <SignIn routing="hash" signUpUrl="/sign-up" forceRedirectUrl="/"/>}
+    {register?<SignUp routing="hash" signInUrl={"/sign-in"+suffix} forceRedirectUrl={destination}/>:
+     <SignIn routing="hash" signUpUrl={"/sign-up"+suffix} forceRedirectUrl={destination}/>}
     <a href="/">← Continue browsing</a>
    </main>);
  if(path==='/admin'){
@@ -77,7 +81,7 @@ function Store(){
  return <OwnerContext.Provider value={!!userId && owner===userId}>
    {error && <p role="alert" style={{position:'fixed',top:80,zIndex:90,background:'white'}}>{error}{retryButton}</p>}
    {userId && owner===userId && <button className="kb-return" onClick={()=>navigate('/admin')}>← Dashboard</button>}
-   <App key={userId||'guest'}/>
+   {path==='/bespoke'||path==='/bespoke/' ? <BespokePage key={userId||'guest'}/> : <App key={userId||'guest'}/>}
  </OwnerContext.Provider>;
 }
 const key=(import.meta as ImportMeta & {env:Record<string,string>}).env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
