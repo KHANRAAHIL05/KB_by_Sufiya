@@ -101,7 +101,7 @@ export function BespokePage(){
   return (
     <div className="min-h-dvh bg-[#faf7f2] text-[#35241c]">
       <header className="border-b border-[#ddcdbb] bg-[#f4ede4]">
-        <div className="max-w-[1240px] mx-auto flex justify-between items-center px-5 md:px-10 py-5">
+        <div className="w-full flex justify-between items-center px-[4vw] py-5">
           <a href="/?store=1" className="font-display text-2xl sm:text-3xl">KB by Sufiya</a>
           <div className="flex items-center gap-4">
             <a href="/?store=1" className="inline-flex gap-2 items-center text-sm hover:underline"><ArrowLeft size={16}/>Back to store</a>
@@ -109,13 +109,13 @@ export function BespokePage(){
           </div>
         </div>
       </header>
-      <main className="max-w-[1240px] mx-auto grid lg:grid-cols-[1fr_2fr] gap-8 lg:gap-16 px-5 md:px-10 pt-9 lg:pt-16 pb-28">
-        <aside className="lg:sticky lg:top-12 self-start">
+      <main className="w-full px-[4vw] pt-7 md:pt-10 pb-24">
+        <div className="mb-7">
           <p className="flex items-center gap-3 text-[11px] uppercase tracking-[.22em] text-[#87572e]"><Scissors size={18}/>Bespoke atelier</p>
-          <h1 className="font-display text-[42px] lg:text-[58px] leading-[1.05] mt-4">{tab==='saved'?'Your requests':'Commission a custom design'}</h1>
-          <p className="mt-5 text-sm leading-6 text-[#6a5647]">{tab==='saved'?'Review your designs, measurements and request status.':'Tell us what you’d like to wear. Share your measurements in inches and add a photo to show us the details you love.'}</p>
-          {!confirmed&&<MakingTime/>}
-        </aside>
+          <h1 className="font-display text-[42px] lg:text-[56px] leading-[1.05] mt-3">{tab==='saved'?'Your requests':'Commission a custom design'}</h1>
+          <p className="mt-3 text-sm leading-6 text-[#6a5647]">{tab==='saved'?'Review your designs, measurements and request status.':'Tell us what you’d like to wear. Share your measurements in inches and add a photo to show us the details you love.'}</p>
+
+        </div>
         <div className="min-w-0">
         <div className="flex gap-5 sm:gap-9 border-b border-[#2E221B]/15 text-sm">
           <button
@@ -185,9 +185,9 @@ export function BespokePage(){
             <a href="/sign-in?from=bespoke" className="px-6 py-3 bg-[#35241C] text-white">Sign in</a>
           </div>}
           {isSignedIn && tab === 'request' && !confirmed && (
-            <form onSubmit={handleSubmit} className="space-y-5 [&_input]:rounded-md [&_select]:rounded-md [&_textarea]:rounded-md [&_h3]:text-3xl">
+            <form onSubmit={handleSubmit} className="w-full space-y-6 [&_input]:rounded-md [&_select]:rounded-md [&_textarea]:rounded-md [&_h3]:text-3xl [&_select]:min-w-0 [&_label]:text-sm [&_input:not(.sr-only)]:text-base [&_select]:text-base">
               <h3 className="font-display text-2xl">Your contact details</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                   <label htmlFor="bk-name" className="block text-xs text-[#6A5A4E] mb-1.5">
                     Full Name *
@@ -214,9 +214,9 @@ export function BespokePage(){
                   />
                   {errors.phone && <p className="mt-1 text-xs text-red-700">{errors.phone}</p>}
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-4">
+
+
                 <div>
                   <label htmlFor="bk-email" className="block text-xs text-[#6A5A4E] mb-1.5">
                     Email *
@@ -232,8 +232,8 @@ export function BespokePage(){
                 </div>
               </div>
 
-              <h3 className="font-display text-2xl pt-3">Your garment</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <h3 className="font-display text-2xl border-t border-[#dfd1c0] pt-6">Your garment</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-5">
                 <div>
                   <label htmlFor="bk-garment" className="block text-xs text-[#6A5A4E] mb-1.5">
                     Clothing type *
@@ -267,9 +267,9 @@ export function BespokePage(){
                     <option>Chanderi &amp; Organza</option>
                   </select>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+
                 <div>
                   <label htmlFor="bk-palette" className="block text-xs text-[#6A5A4E] mb-1.5">
                     Color Palette
@@ -298,11 +298,11 @@ export function BespokePage(){
                     <option>CAD 2083.33+</option>
                   </select>
                 </div>
-              </div>
+
 
               <div>
                 <label htmlFor="bk-size" className="block text-xs text-[#6A5A4E] mb-1.5">
-                  Size Required (S–XXXL, or 4XL / 5XL+ for Extended Sizing)
+                  Size requested
                 </label>
                 <input
                   id="bk-size"
@@ -313,11 +313,12 @@ export function BespokePage(){
                   className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
                 />
               </div>
+              </div>
 
-              <fieldset className="bg-[#f3eade] p-4 rounded-xl">
-                <legend className="font-display text-2xl">Measurements in inches</legend>
+              <fieldset className="w-full min-w-0 bg-[#f3eade] p-5 md:p-7 rounded-xl">
+                <legend className="font-display text-3xl">Measurements in inches</legend>
                 <p className="text-xs text-[#695445] mb-4">Measure around the fullest part of your bust and hips and at your natural waist. Keep the tape level.</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                   {fields.map((key,i)=><label key={key} className="text-xs capitalize">
                     {key==='length'?'Garment length':key}{i<3?' *':''}
                     <input type="number" required={i<3} inputMode="decimal" step="0.01" min="0.01" max="200"
@@ -328,7 +329,8 @@ export function BespokePage(){
                 </div>
                 {errors.measurements&&<p role="alert">{errors.measurements}</p>}
               </fieldset>
-              <div className="border border-dashed border-[#ab8965] p-5 rounded-xl text-center">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="border border-dashed border-[#ab8965] p-6 rounded-xl text-center">
                 <h3 className="font-display text-2xl">Design inspiration</h3>
                 <p className="text-xs my-2">Optional · One JPG, PNG or WebP up to 10 MB. Only you and the store owner can view it.</p>
                 {form.designImage&&<img alt="Design preview" className="mx-auto max-h-60 rounded-lg my-4" src={form.designImage}/>}
@@ -356,13 +358,14 @@ export function BespokePage(){
                 </label>
                 <textarea
                   id="bk-notes" maxLength={1000}
-                  rows={3}
+                  rows={5}
                   value={form.notes}
                   onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
                   placeholder="Describe your garment, neckline, embroidery or dupatta drape…"
                   className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
                 />
                 {errors.notes && <p className="mt-1 text-xs text-red-700">{errors.notes}</p>}
+              </div>
               </div>
 
               <MakingTime/>
