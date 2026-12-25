@@ -1,3 +1,4 @@
+import {readMeasurements} from './src/lib/tailoring';
 import {trustedOrigins} from './server/origins';
 import {cancelDesign,decodeDesign,saveDesign,listDesigns,designPhoto} from './server/designRequests';
 import {installCatalog,migrateCatalog} from './server/catalogStore';
@@ -853,18 +854,7 @@ async function startServer() {
         ? (req.body.measurements as Record<string, unknown>)
         : null;
 
-    const measurements: CustomMeasurements | undefined = rawMeasurements
-      ? {
-          sizeRequired: sanitizeText(rawMeasurements.sizeRequired, 32),
-          bust: sanitizeText(rawMeasurements.bust, 24),
-          waist: sanitizeText(rawMeasurements.waist, 24),
-          hip: sanitizeText(rawMeasurements.hip, 24),
-          shoulder: sanitizeText(rawMeasurements.shoulder, 24),
-          sleeve: sanitizeText(rawMeasurements.sleeve, 24),
-          length: sanitizeText(rawMeasurements.length, 24),
-          notes: sanitizeText(rawMeasurements.notes, 240),
-        }
-      : undefined;
+    const measurements = rawMeasurements ? readMeasurements(rawMeasurements) : undefined;
 
     const payload = {
       fullName: sanitizeText(req.body?.fullName, 100),
@@ -881,7 +871,7 @@ async function startServer() {
 
     const validation = validateBespokeForm(payload);
     if(!measurements || validation.errors.measurements){
-      res.status(400).json({error:'Enter bust, waist and hip measurements in inches.'});return;
+      res.status(400).json({error:validation.errors.measurements||'Check the measurements and use up to 80 characters for Plates and Zipper.'});return;
     }
     if (!validation.valid) {
       res.status(400).json({ error: 'Please complete the required bespoke inquiry fields.', errors: validation.errors });

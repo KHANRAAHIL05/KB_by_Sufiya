@@ -1,8 +1,8 @@
+import {TailoringDetails} from '../../components/TailoringDetails';
 import {ArrowUpRight,ChevronDown,Mail,Phone,Ruler,Scissors,UserRound,NotebookPen,CalendarDays} from 'lucide-react';
 import type {BespokeInquiryRecord} from '../../lib/catalog';
 import './DesignBrief.css';
 
-const measures=['bust','waist','hip','shoulder','sleeve','length'] as const;
 const date=(value:string)=>new Date(value).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'});
 
 export function DesignBrief({brief:r,busy,onCancel}:{
@@ -10,7 +10,6 @@ export function DesignBrief({brief:r,busy,onCancel}:{
 }){
   const initials=r.fullName.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
   const photo='/api/admin/inquiries/'+encodeURIComponent(r.id)+'/photo';
-  const values=measures.filter(key=>r.measurements?.[key]);
   const notes=[r.notes,r.measurements?.notes].filter(Boolean).join('\n');
   return <details className="design-brief">
     <summary>
@@ -38,14 +37,9 @@ export function DesignBrief({brief:r,busy,onCancel}:{
             </dl>
           </div>
         </div>
-        {values.length>0&&<div>
+        {r.measurements&&<div>
           <h3><Ruler/>Measurements</h3>
-          <dl className="db-measures">
-            {values.map(key=><div key={key}>
-              <dt>{key==='length'?'Garment length':key}</dt>
-              <dd>{r.measurements?.[key]} <span>in</span></dd>
-            </div>)}
-          </dl>
+          <TailoringDetails values={r.measurements}/>
         </div>}
         {notes&&<div><h3><NotebookPen/>Design notes</h3><p>{notes}</p></div>}
       </div>

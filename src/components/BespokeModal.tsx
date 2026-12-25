@@ -1,7 +1,9 @@
+import {tailoringGroups,requiredMeasure,usesInches} from '../lib/tailoring';
+import {TailoringDetails} from './TailoringDetails';
 import {MakingTime} from './BespokeAtelierSection';
 import {fetchInquiries, submitBespokeInquiry} from '../lib/api';
 import {UserButton,useAuth} from '@clerk/react';
-import {ImagePlus} from 'lucide-react';
+import {ChevronDown,ImagePlus} from 'lucide-react';
 import { CheckCircle2, ArrowLeft, Scissors } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
@@ -10,7 +12,7 @@ import {
   type BespokeInquiryRecord,
 } from '../lib/catalog';
 
-const fields = ['bust','waist','hip','shoulder','sleeve','length'] as const;
+
 async function preparePhoto(file:File){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10485760)
     throw Error('Choose a JPG, PNG or WebP up to 10 MB.');
@@ -315,19 +317,38 @@ export function BespokePage(){
               </div>
               </div>
 
-              <fieldset className="w-full min-w-0 bg-[#f3eade] p-5 md:p-7 rounded-xl">
-                <legend className="font-display text-3xl">Measurements in inches</legend>
-                <p className="text-xs text-[#695445] mb-4">Measure around the fullest part of your bust and hips and at your natural waist. Keep the tape level.</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                  {fields.map((key,i)=><label key={key} className="text-xs capitalize">
-                    {key==='length'?'Garment length':key}{i<3?' *':''}
-                    <input type="number" required={i<3} inputMode="decimal" step="0.01" min="0.01" max="200"
-                      className="block mt-1.5 bg-white border border-[#dacbb9] rounded-lg p-3 w-full text-base"
-                      value={form.measurements?.[key]??''} placeholder="in"
-                      onChange={e=>{const value=e.target.value;setForm(prev=>({...prev,measurements:{...prev.measurements!,[key]:value}}))}}/>
-                  </label>)}
+              <fieldset className="w-full min-w-0 border-t border-[#dfd1c0] pt-4">
+                <legend className="font-display text-3xl pr-4">Measurements in inches</legend>
+                <p className="text-sm text-[#695445] mb-5">Chest, waist and hip are required. Fill in the other measurements that apply to your garment.</p>
+                <div className="space-y-3">
+                  {tailoringGroups.map((group,index)=><details key={group.title} open={index===0}
+                    className="group rounded-xl border border-[#dcccb9] bg-[#fffcf7] open:pb-6">
+                    <summary className="list-none [&::-webkit-details-marker]:hidden flex cursor-pointer items-center gap-4 px-4 sm:px-7 py-4 bg-[#f3eade] rounded-xl group-open:rounded-b-none">
+                      <span className="text-xs text-[#895b32] tracking-widest">0{index+1}</span>
+                      <span className="font-display text-3xl">{group.title}</span>
+                      <span className="ml-auto text-xs text-[#705841]">{group.fields.filter(([k])=>form.measurements?.[k]).length} of {group.fields.length} filled</span>
+                      <ChevronDown size={19} className="group-open:rotate-180 transition-transform"/>
+                    </summary>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-5 px-4 sm:px-7 pt-5">
+                      {group.fields.map(([key,label])=>{
+                        const numeric=usesInches(key);
+                        return <label key={key} className="min-w-0 flex flex-col justify-end text-[#574536]">
+                          {label}{requiredMeasure(key)?' *':''}
+                          <input onInvalid={e=>{const section=e.currentTarget.closest('details');if(section)section.open=true}} name={group.title+'-'+key} required={requiredMeasure(key)}
+                            {...(numeric?{type:'number',inputMode:'decimal' as const,step:'0.01',min:'0.01',max:'200'}:{type:'text',maxLength:80})}
+                            className="mt-2 bg-white border border-[#dacbb9] p-3 w-full min-w-0 focus:border-[#8B5A2B]"
+                            value={form.measurements?.[key]??''} placeholder={numeric?'in':key==='zipper'?'e.g. Side':'e.g. Two'}
+                            onChange={e=>{const value=e.target.value;setForm(prev=>({...prev,measurements:{...prev.measurements!,[key]:value}}))}}/>
+                        </label>
+                      })}
+                    </div>
+                  </details>)}
+                  <label className="block pt-2 text-[#574536]">Measurement notes
+                      <textarea rows={3} maxLength={240} placeholder="Any fit preferences or alterations?" className="block mt-2 w-full bg-white border border-[#dacbb9] p-3"
+                        value={form.measurements?.notes??''} onChange={e=>{const notes=e.target.value;setForm(prev=>({...prev,measurements:{...prev.measurements!,notes}}))}}/>
+                  </label>
                 </div>
-                {errors.measurements&&<p role="alert">{errors.measurements}</p>}
+                {errors.measurements&&<p role="alert" className="mt-3 text-red-800">{errors.measurements}</p>}
               </fieldset>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="border border-dashed border-[#ab8965] p-6 rounded-xl text-center">
@@ -406,11 +427,10 @@ export function BespokePage(){
                       {inq.garmentType} · {inq.preferredPalette}
                     </h4>
                     <p className="text-xs text-[#6A5A4E] leading-relaxed">{inq.notes}</p>
+                    {inq.measurements&&<TailoringDetails values={inq.measurements}/>}
+                    {inq.measurements?.notes&&<p className="text-sm">Fit notes · {inq.measurements.notes}</p>}
                     <p className="text-[11px] text-[#847366] pt-1">
                       {inq.sizeRequired ? `Size ${inq.sizeRequired} · ` : ''}
-                      {inq.measurements?.bust
-                        ? `Bust ${inq.measurements.bust} / Waist ${inq.measurements.waist} / Hip ${inq.measurements.hip} · `
-                        : ''}
                       {inq.fabricPreference} · {inq.budgetRange}
                     </p>
                   </div>

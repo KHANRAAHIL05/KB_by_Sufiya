@@ -1,3 +1,4 @@
+import {measurementError,type TailoringValues} from './tailoring';
 export type DepartmentId = 'lehengas' | 'salwar-suits' | 'palazzo-sets' | 'anarkalis';
 
 export type Occasion = 'Bridal' | 'Festive' | 'Reception' | 'Sangeet' | 'Evening';
@@ -60,7 +61,7 @@ export interface Product {
   stockCount: number;
 }
 
-export interface CustomMeasurements {
+export interface CustomMeasurements extends TailoringValues {
   sizeRequired?: string;
   bust: string;
   waist: string;
@@ -291,9 +292,9 @@ export function validateBespokeForm(input: Partial<BespokeInquiryInput>): {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email address.';
   if (phone.replace(/\D/g, '').length < 8) errors.phone = 'Enter a valid phone number.';
   const m=input.measurements;
-  if(m && ([m.bust,m.waist,m.hip].some(v=>!v?.trim()) ||
-    [m.bust,m.waist,m.hip,m.shoulder,m.sleeve,m.length].some(v=>v && (!/^\d{1,3}(?:\.\d{1,2})?$/.test(v)||Number(v)<=0||Number(v)>200)))){
-    errors.measurements='Enter bust, waist and hips. Use positive inches up to 200 with at most two decimals.';
+  if(m){
+    const message=measurementError(m);
+    if(message)errors.measurements=message;
   }
   if (!garmentType) errors.garmentType = 'Select a garment silhouette.';
   if (notes.length < 10) errors.notes = 'Share a few details about embroidery, fit, or measurements.';
