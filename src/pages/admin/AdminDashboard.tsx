@@ -62,7 +62,7 @@ export default function AdminDashboard({onVisitStore}:{onVisitStore:()=>void}){
   async function cancelBrief(r:BespokeInquiryRecord){
     if(busy||r.status==='Cancelled')return;
     const answer=await ask({
-      title:'Cancel bespoke request?',item:r.fullName,meta:r.garmentType+' · '+r.id,
+      title:'Cancel bespoke request?',item:r.fullName,meta:(r.garmentType||'Bespoke request')+' · '+r.id,
       detail:'The customer will see Cancelled in Saved Requests. This keeps the design and measurements on file. It cannot be undone and does not issue a refund.',
       danger:true,action:'Cancel request',cancel:'Keep request'
     });

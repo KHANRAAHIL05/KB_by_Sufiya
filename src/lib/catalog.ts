@@ -132,11 +132,10 @@ export interface BespokeInquiryInput {
   fullName: string;
   email: string;
   phone: string;
-  garmentType: string;
-  fabricPreference: string;
-  preferredPalette: string;
+  garmentType?: string;
+  fabricPreference?: string;
+  preferredPalette?: string;
   eventDate?: string;
-  budgetRange: string;
   sizeRequired?: string;
   measurements?: CustomMeasurements;
   notes: string;
@@ -285,7 +284,6 @@ export function validateBespokeForm(input: Partial<BespokeInquiryInput>): {
   const fullName = (input.fullName ?? '').trim();
   const email = (input.email ?? '').trim();
   const phone = (input.phone ?? '').trim();
-  const garmentType = (input.garmentType ?? '').trim();
   const notes = (input.notes ?? '').trim();
 
   if (fullName.length < 2) errors.fullName = 'Enter your full name.';
@@ -296,7 +294,6 @@ export function validateBespokeForm(input: Partial<BespokeInquiryInput>): {
     const message=measurementError(m);
     if(message)errors.measurements=message;
   }
-  if (!garmentType) errors.garmentType = 'Select a garment silhouette.';
   if (notes.length < 10) errors.notes = 'Share a few details about embroidery, fit, or measurements.';
 
   return {

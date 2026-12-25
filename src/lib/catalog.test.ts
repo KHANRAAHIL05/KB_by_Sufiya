@@ -133,7 +133,6 @@ test('validateBespokeForm requires core consultation details', () => {
     fabricPreference: 'Silk Velvet',
     preferredPalette: 'Ivory Silk & Antique Bronze',
     measurements: { bust:'36.5', waist:'30', hip:'40', length:'' },
-    budgetRange: '₹75,000 – ₹1,25,000',
     notes: 'Looking for traditional zardozi arch motifs with a sheer double veil.',
   });
   assert.equal(valid.valid, true);
@@ -223,5 +222,14 @@ test('Bespoke measurements require positive values in inches when supplied',()=>
   for(const waist of ['','0','-2','35cm','999']){
     const result=validateBespokeForm({measurements:{bust:'36',waist,hip:'38',length:''}});
     assert.ok(result.errors.measurements);
+  }
+});
+
+test('Bespoke accepts omitted, blank or free-text garment preferences',()=>{
+  const brief={fullName:'Test Client',email:'client@example.com',phone:'2045550100',
+    measurements:{bust:'35',waist:'30',hip:'39',length:''},notes:'Please suggest a suitable fabric.'};
+  for(const preferences of [{},{garmentType:'',fabricPreference:'',preferredPalette:'',sizeRequired:''},
+    {garmentType:'Flared kurta',fabricPreference:'Cotton voile',preferredPalette:'Pearl',sizeRequired:'Tall'}]){
+    assert.equal(validateBespokeForm({...brief,...preferences}).valid,true);
   }
 });

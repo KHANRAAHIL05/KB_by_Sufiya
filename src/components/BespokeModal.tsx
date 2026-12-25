@@ -37,11 +37,6 @@ const INITIAL_FORM: BespokeInquiryInput = {
   fullName: '',
   email: '',
   phone: '',
-  garmentType: 'Bridal Lehenga',
-  fabricPreference: 'Pure Silk Velvet',
-  preferredPalette: 'Ivory Silk & Antique Bronze',
-  budgetRange: 'CAD 583.33 – CAD 1250.00',
-  sizeRequired: '',
   notes: '',
 };
 
@@ -159,8 +154,7 @@ export function BespokePage(){
               </h3>
               <MakingTime/>
               <p className="mt-3 text-sm text-[#6A5A4E] max-w-md leading-relaxed">
-                Sufiya&apos;s design team will reach out regarding your custom{' '}
-                {confirmed.garmentType.toLowerCase()}
+                Sufiya&apos;s design team will reach out about your bespoke request
                 {confirmed.sizeRequired ? ` (Size ${confirmed.sizeRequired})` : ''}.
               </p>
               <div className="mt-6 flex gap-4">
@@ -234,88 +228,28 @@ export function BespokePage(){
                 </div>
               </div>
 
-              <h3 className="font-display text-2xl border-t border-[#dfd1c0] pt-6">Your garment</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-5">
-                <div>
-                  <label htmlFor="bk-garment" className="block text-xs text-[#6A5A4E] mb-1.5">
-                    Clothing type *
-                  </label>
-                  <select
-                    id="bk-garment"
-                    value={form.garmentType}
-                    onChange={(e) => setForm((p) => ({ ...p, garmentType: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
-                  >
-                    <option>Bridal Lehenga</option>
-                    <option>Salwar Suit</option>
-                    <option>Palazzo Set</option>
-                    <option>Floor-Length Anarkali</option>
-                    <option>Other custom garment</option>
-                  </select>
+              <fieldset className="min-w-0 border-t border-[#dfd1c0] pt-3">
+                <legend className="font-display text-3xl pr-4">Your preferences</legend>
+                <p className="text-sm text-[#695445] mb-5">All four fields are optional. Leave anything undecided blank.</p>
+                <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                  {([
+                    ['garmentType','Clothing type','e.g. A-line Anarkali',120],
+                    ['fabricPreference','Preferred fabric','e.g. Lightweight silk',80],
+                    ['preferredPalette','Colour palette','e.g. Ivory with gold accents',80],
+                    ['sizeRequired','Size requested','e.g. XL or custom fit',40],
+                  ] as const).map(([key,label,placeholder,limit])=>(
+                    <label key={key} className="block text-[#6A5A4E]">
+                      {label}
+                      <input type="text" name={key} maxLength={limit} placeholder={placeholder}
+                        className="block mt-2 w-full px-3.5 py-3 bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B]"
+                        value={form[key]??''} onChange={e=>{
+                          const value=e.currentTarget.value;
+                          setForm(prev=>({...prev,[key]:value}));
+                        }}/>
+                    </label>
+                  ))}
                 </div>
-                <div>
-                  <label htmlFor="bk-fabric" className="block text-xs text-[#6A5A4E] mb-1.5">
-                    Preferred Fabric
-                  </label>
-                  <select
-                    id="bk-fabric"
-                    value={form.fabricPreference}
-                    onChange={(e) => setForm((p) => ({ ...p, fabricPreference: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
-                  >
-                    <option>Pure Silk Velvet</option>
-                    <option>Handwoven Raw Silk</option>
-                    <option>Banarasi Katan Silk</option>
-                    <option>Chanderi &amp; Organza</option>
-                  </select>
-                </div>
-
-
-
-                <div>
-                  <label htmlFor="bk-palette" className="block text-xs text-[#6A5A4E] mb-1.5">
-                    Color Palette
-                  </label>
-                  <input
-                    id="bk-palette"
-                    type="text"
-                    value={form.preferredPalette}
-                    onChange={(e) => setForm((p) => ({ ...p, preferredPalette: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="bk-budget" className="block text-xs text-[#6A5A4E] mb-1.5">
-                    Estimated Budget
-                  </label>
-                  <select
-                    id="bk-budget"
-                    value={form.budgetRange}
-                    onChange={(e) => setForm((p) => ({ ...p, budgetRange: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
-                  >
-                    <option>CAD 300.00 – CAD 583.33</option>
-                    <option>CAD 583.33 – CAD 1250.00</option>
-                    <option>CAD 1250.00 – CAD 2083.33</option>
-                    <option>CAD 2083.33+</option>
-                  </select>
-                </div>
-
-
-              <div>
-                <label htmlFor="bk-size" className="block text-xs text-[#6A5A4E] mb-1.5">
-                  Size requested
-                </label>
-                <input
-                  id="bk-size"
-                  type="text"
-                  value={form.sizeRequired ?? ''}
-                  onChange={(e) => setForm((p) => ({ ...p, sizeRequired: e.target.value }))}
-                  placeholder="e.g. XL, XXXL, 4XL, 5XL, or Custom"
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#2E221B]/18 text-[#2E221B] focus:border-[#8B5A2B] focus:outline-none"
-                />
-              </div>
-              </div>
+              </fieldset>
 
               <fieldset className="w-full min-w-0 border-t border-[#dfd1c0] pt-4">
                 <legend className="font-display text-3xl pr-4">Measurements in inches</legend>
@@ -424,14 +358,13 @@ export function BespokePage(){
                     </div>
                     {inq.hasPhoto&&<a href={'/api/inquiries/'+encodeURIComponent(inq.id)+'/photo'} target="_blank" rel="noreferrer" className="underline text-sm">View design image</a>}
                     <h4 className="font-display text-xl text-[#2E221B]">
-                      {inq.garmentType} · {inq.preferredPalette}
+                      {[inq.garmentType||'Bespoke request',inq.preferredPalette].filter(Boolean).join(' · ')}
                     </h4>
                     <p className="text-xs text-[#6A5A4E] leading-relaxed">{inq.notes}</p>
                     {inq.measurements&&<TailoringDetails values={inq.measurements}/>}
                     {inq.measurements?.notes&&<p className="text-sm">Fit notes · {inq.measurements.notes}</p>}
                     <p className="text-[11px] text-[#847366] pt-1">
-                      {inq.sizeRequired ? `Size ${inq.sizeRequired} · ` : ''}
-                      {inq.fabricPreference} · {inq.budgetRange}
+                      {[inq.sizeRequired && 'Size '+inq.sizeRequired,inq.fabricPreference].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                 ))

@@ -145,7 +145,6 @@ export function ProductDetailModal({
         garmentType: `${product.name} (Extended Size)`,
         fabricPreference: product.fabric,
         preferredPalette: product.colorName,
-        budgetRange: formatCAD(product.price),
         sizeRequired: reqForm.sizeRequired.trim(),
         measurements: {
           sizeRequired: reqForm.sizeRequired.trim(),

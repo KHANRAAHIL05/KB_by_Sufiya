@@ -14,7 +14,7 @@ export function DesignBrief({brief:r,busy,onCancel}:{
   return <details className="design-brief">
     <summary>
       <span className="db-initials" aria-hidden="true">{initials}</span>
-      <span className="db-person"><strong>{r.fullName}</strong>{r.garmentType}</span>
+      <span className="db-person"><strong>{r.fullName}</strong>{r.garmentType||'Bespoke request'}</span>
       <time dateTime={r.createdAt}><CalendarDays size={15}/>{date(r.createdAt)}</time>
       <span className="kb-pill" data-status={r.status}>{r.status}</span>
       <ChevronDown className="db-arrow" size={18}/>
@@ -32,8 +32,7 @@ export function DesignBrief({brief:r,busy,onCancel}:{
             <dl className="db-spec">
               <dt>Fabric</dt><dd>{r.fabricPreference||'Unspecified'}</dd>
               <dt>Colour</dt><dd>{r.preferredPalette||'Unspecified'}</dd>
-              <dt>Size</dt><dd>{r.sizeRequired||r.measurements?.sizeRequired||'Made to measure'}</dd>
-              <dt>Budget</dt><dd>{r.budgetRange||'Quote requested'}</dd>
+              <dt>Size</dt><dd>{r.sizeRequired||r.measurements?.sizeRequired||'Unspecified'}</dd>
             </dl>
           </div>
         </div>
@@ -44,7 +43,7 @@ export function DesignBrief({brief:r,busy,onCancel}:{
         {notes&&<div><h3><NotebookPen/>Design notes</h3><p>{notes}</p></div>}
       </div>
       {r.hasPhoto&&<a className="db-image" href={photo} target="_blank" rel="noreferrer">
-        <img loading="lazy" src={photo} alt={'Design reference for '+r.garmentType}/>
+        <img loading="lazy" src={photo} alt={'Design reference for '+(r.garmentType||'bespoke request')}/>
         <span>Open full image <ArrowUpRight size={16}/></span>
       </a>}
     </div>
