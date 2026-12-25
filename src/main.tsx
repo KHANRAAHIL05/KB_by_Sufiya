@@ -1,5 +1,6 @@
+import {checkAccount,connectSession} from './lib/session';
 import AdminDashboard from './pages/admin/AdminDashboard';
-import {useEffect,useState} from 'react';
+import {useEffect,useLayoutEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ClerkProvider, SignIn, SignUp, useAuth} from '@clerk/react';
 import App from './App';
@@ -23,7 +24,9 @@ function LoadingScreen(){
 }
 
 function Store(){
- const {isLoaded,userId}=useAuth();
+ const {isLoaded,userId,sessionId,getToken}=useAuth();
+ useLayoutEffect(()=>connectSession(isLoaded&&userId?getToken:undefined),[isLoaded,userId,sessionId,getToken]);
+ const [retry,setRetry]=useState(0);
  const [path,setPath]=useState(location.pathname);
  useEffect(()=>{
    const onBack=()=>setPath(location.pathname);
@@ -39,21 +42,24 @@ function Store(){
  const [error,setError]=useState('');
  useEffect(()=>{
    setOwner(''); setError('');
-   if(!userId) return;
-   let active=true;
-   fetch('/api/auth/status',{cache:'no-store'}).then(r=>r.json()).then(data=>{
-     if(!active)return;
-     if(data.userId!==userId) setError(data.error||'Session unavailable. Refresh to retry.');
-     else if(data.role==='admin'){
+   if(!isLoaded||!userId)return;
+   const controller=new AbortController();
+   const timeout=window.setTimeout(()=>{controller.abort();setError('Account check timed out. Please retry.')},15000);
+   checkAccount(userId,controller.signal).then(admin=>{
+     if(controller.signal.aborted)return;
+     if(admin){
        setOwner(userId);
        if(location.pathname==='/' && new URLSearchParams(location.search).get('store')!=='1') {
          history.replaceState(null,'','/admin');
          setPath('/admin');
        }
-     } else if(location.pathname==='/admin')setError('Owner access required.');
-   }).catch(()=>{if(active)setError('Account unavailable. Refresh to retry.')});
-   return ()=>{active=false};
- },[userId]);
+     }else if(location.pathname==='/admin')setError('Owner access required. Check OWNER_CLERK_ID and OWNER_EMAIL in the server configuration.');
+   }).catch(e=>{
+     if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Account verification failed.');
+   }).finally(()=>window.clearTimeout(timeout));
+   return ()=>{controller.abort();window.clearTimeout(timeout)};
+ },[isLoaded,userId,sessionId,retry]);
+ const retryButton=<button type="button" className="underline ml-3" onClick={()=>setRetry(v=>v+1)}>Retry</button>;
  if(!isLoaded)return <LoadingScreen/>;
  const register=location.pathname==='/sign-up';
  if(!userId && (register||location.pathname==='/sign-in')) return (
@@ -65,16 +71,16 @@ function Store(){
    </main>);
  if(path==='/admin'){
    if(!userId)return <main className="kb-opening"><a href="/sign-in">Sign in to manage your store</a></main>;
-   if(error)return <main className="kb-opening"><div>{error}<br/><a href="/?store=1">Return to store</a></div></main>;
+   if(error)return <main className="kb-opening"><div>{error}{retryButton}<br/><a href="/?store=1">Return to store</a></div></main>;
    return owner===userId?<AdminDashboard key={userId} onVisitStore={()=>navigate('/?store=1')}/>:<LoadingScreen/>;
  }
  return <OwnerContext.Provider value={!!userId && owner===userId}>
-   {error && <p role="alert" style={{position:'fixed',top:80,zIndex:90,background:'white'}}>{error}</p>}
+   {error && <p role="alert" style={{position:'fixed',top:80,zIndex:90,background:'white'}}>{error}{retryButton}</p>}
    {userId && owner===userId && <button className="kb-return" onClick={()=>navigate('/admin')}>← Dashboard</button>}
    <App key={userId||'guest'}/>
  </OwnerContext.Provider>;
 }
-const key=(import.meta as ImportMeta & {env:Record<string,string>}).env.VITE_CLERK_PUBLISHABLE_KEY;
+const key=(import.meta as ImportMeta & {env:Record<string,string>}).env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
 if(!key)throw Error('Missing Clerk publishable key');
 createRoot(document.getElementById('root')!).render(
  <ClerkProvider publishableKey={key} afterSignOutUrl="/" appearance={{variables:{colorPrimary:'#67432c',colorBackground:'#fffcf7'}}}>

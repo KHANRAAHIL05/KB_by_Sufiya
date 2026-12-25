@@ -1,3 +1,4 @@
+import {apiFetch} from '../../lib/session';
 import {DesignBrief} from './DesignBrief';
 import {useActionDialog} from '../../components/ActionDialog';
 import {ProductManager} from './ProductManager';
@@ -12,7 +13,7 @@ import {formatCAD,type OrderRecord,type BespokeInquiryRecord} from '../../lib/ca
 type Summary = {inquiries:BespokeInquiryRecord[],products:Product[], orders:OrderRecord[], statistics:Record<string,number>};
 
 async function request(url:string, method='GET', status?:string){
-  const response=await fetch('/api/admin/'+url,{
+  const response=await apiFetch('/api/admin/'+url,{
     method,cache:'no-store',
     headers:{'Content-Type':'application/json'},
     body:status ? JSON.stringify({status}) : undefined

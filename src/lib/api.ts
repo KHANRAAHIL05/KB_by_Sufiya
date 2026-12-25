@@ -1,3 +1,4 @@
+import {apiFetch} from './session';
 import type {
   BagSummary,
   BespokeInquiryInput,
@@ -35,7 +36,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(path, { ...init, headers });
+  const response = await apiFetch(path, { ...init, headers });
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
@@ -170,7 +171,7 @@ export async function uploadHeroVideo(file: File): Promise<{ heroMedia: HeroMedi
       ? 'video/quicktime'
       : 'video/mp4';
 
-  const response = await fetch('/api/hero-media/upload', {
+  const response = await apiFetch('/api/hero-media/upload', {
     method: 'POST',
     headers: {
       'x-client-session': getClientSessionId(),
@@ -217,7 +218,7 @@ export async function uploadProductImage(file: File): Promise<{ imageUrl: string
       ? 'image/webp'
       : 'image/jpeg';
 
-  const response = await fetch('/api/products/upload-image', {
+  const response = await apiFetch('/api/products/upload-image', {
     method: 'POST',
     headers: {
       'x-client-session': getClientSessionId(),
@@ -232,5 +233,3 @@ export async function uploadProductImage(file: File): Promise<{ imageUrl: string
   }
   return data as { imageUrl: string; filename: string };
 }
-
-

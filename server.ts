@@ -1,3 +1,4 @@
+import {trustedOrigins} from './server/origins';
 import {cancelDesign,decodeDesign,saveDesign,listDesigns,designPhoto} from './server/designRequests';
 import {installCatalog,migrateCatalog} from './server/catalogStore';
 import 'dotenv/config';
@@ -257,7 +258,8 @@ function resolveVideoExtension(contentType: string, rawFilename: string): '.mp4'
 
 async function startServer() {
   const app = express();
-  app.use(clerkMiddleware({authorizedParties:[process.env.FRONTEND_URL || 'http://localhost:3000']}));
+  app.use(clerkMiddleware({authorizedParties:trustedOrigins(PORT),
+    publishableKey:process.env.VITE_CLERK_PUBLISHABLE_KEY?.trim()||process.env.CLERK_PUBLISHABLE_KEY?.trim()}));
   installAccess(app);
   app.disable('x-powered-by');
   app.post('/api/inquiries',express.json({limit:'4300kb'}));
